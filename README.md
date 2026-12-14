@@ -1,0 +1,48 @@
+# FlatMate
+
+Split flat expenses with exactly the people who share them. React + Vite + Tailwind + Supabase (Auth, Postgres, Realtime, Storage).
+
+**Features:** accounts and flats with invitations and roles; expenses with equal, exact-amount, percentage and share-based splits;
+My Expenses vs Flat Activity; pairwise balances and settle up (with reversals); dashboard, reports, charts and CSV export;
+receipt photos; live updates; account deletion that preserves everyone's history. Money is INR, stored as integer paise.
+
+## Quick start
+```bash
+npm install
+cp .env.example .env.local   # then add your Supabase URL + anon key (see supabase/README.md)
+npm run dev                  # http://localhost:5173
+```
+
+## Scripts
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` / `npm run preview` | Production build into `dist/` / serve it locally |
+| `npm test` | All tests (unit + database) |
+| `npm run test:unit` / `npm run test:db` | Only one of the two |
+| `npm run smoke` | Security/auth/feature smoke test against your real Supabase project (see supabase/README.md) |
+| `node scripts/perf-db.mjs [N]` | Database timing with N seeded expenses (default 20,000) |
+| `npm run lint` | oxlint |
+
+## Layout
+- `src/utils/`: pure money, split, balance, report and form logic (unit-tested; no UI, no network)
+- `src/services/`, `src/hooks/`: all Supabase calls, and the TanStack Query hooks over them
+- `src/pages/`, `src/components/`: screens (each page is its own lazily loaded chunk)
+- `supabase/migrations/`: the database (schema, functions, RLS, storage), numbered; `supabase/tests/`: database tests
+- `supabase/maintenance/`: one-off scripts (test-data cleanup)
+
+## Money
+Always integer **paise**. The database function `compute_shares` is the authority for splits;
+`src/utils/split.js` mirrors it for live previews, and a randomised parity test keeps them identical.
+
+## Deploying
+1. Create the Supabase project and run migrations 001-011 in order ([supabase/README.md](supabase/README.md)).
+2. Build with the two public variables set: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (anon key only, **never** the service-role key).
+   `npm run build` outputs static files in `dist/`; host them anywhere that serves static files.
+3. Single-page-app fallback and security headers are included for **Vercel** (`vercel.json`) and **Netlify / Cloudflare Pages**
+   (`public/_headers`, `public/_redirects`). On another host, send every route to `index.html` and copy the headers from `vercel.json`
+   (Content-Security-Policy, nosniff, frame denial, referrer and permissions policies, HSTS).
+   The CSP allows connections only to your own origin and `*.supabase.co` (REST, auth, storage, realtime websocket). If you use a custom Supabase domain, add it to `connect-src`.
+4. In Supabase: set the Site URL and Redirect URLs to the production domain, turn **Confirm email ON**, set a custom SMTP provider,
+   minimum password length 8 (checklist in supabase/README.md section 5). Consider enabling CAPTCHA on sign-up and reviewing the auth rate limits.
+5. Run the checklist in [SECURITY.md](SECURITY.md).

@@ -44,5 +44,16 @@ Always integer **paise**. The database function `compute_shares` is the authorit
    (Content-Security-Policy, nosniff, frame denial, referrer and permissions policies, HSTS).
    The CSP allows connections only to your own origin and `*.supabase.co` (REST, auth, storage, realtime websocket). If you use a custom Supabase domain, add it to `connect-src`.
 4. In Supabase: set the Site URL and Redirect URLs to the production domain, turn **Confirm email ON**, set a custom SMTP provider,
-   minimum password length 8 (checklist in supabase/README.md section 5). Consider enabling CAPTCHA on sign-up and reviewing the auth rate limits.
+   minimum password length 8 (checklist in supabase/README.md section 5). Enable CAPTCHA (next section) and review the auth rate limits.
 5. Run the checklist in [SECURITY.md](SECURITY.md).
+
+## CAPTCHA (Cloudflare Turnstile)
+
+Supabase can require a CAPTCHA token on sign-up, sign-in, password reset and resend. The app already sends one when configured. **Order matters**, because once Supabase enforces CAPTCHA any client without a token is refused:
+
+1. Cloudflare dashboard, Turnstile, add a widget for your production domain. You get a **site key** (public) and a **secret key** (private).
+2. Set `VITE_TURNSTILE_SITE_KEY` to the site key in your host's environment variables and **redeploy**. Check that the widget appears on `/login`.
+3. Only then, in Supabase, Authentication, Attack Protection, enable CAPTCHA, choose Turnstile and paste the **secret key**. The secret goes only in the Supabase dashboard, never in this repo or a `VITE_` variable.
+4. Test sign-up, sign-in, forgot-password and resend on the live site.
+
+With the variable empty (local development, `npm run smoke`) the widget is hidden and no token is sent. While Supabase CAPTCHA is on, the smoke test and the e2e scripts that call the Auth API directly will be refused, so run them before enabling it, or against a separate project. The Content-Security-Policy in `vercel.json` and `public/_headers` already allows `challenges.cloudflare.com`.

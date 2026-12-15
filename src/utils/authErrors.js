@@ -12,6 +12,7 @@ const BY_CODE = {
   over_email_send_rate_limit: 'Too many emails requested. Please wait a few minutes and try again.',
   otp_expired: 'This link has expired or was already used. Request a new one.',
   email_address_invalid: 'That email address was not accepted. Check it and try again.',
+  captcha_failed: 'The security check failed or expired. Please complete it again and retry.',
   signup_disabled: 'New sign-ups are currently disabled.',
   email_provider_disabled: 'Email sign-in is currently disabled.',
   reauthentication_needed: 'For security, please sign in again before changing your password.',

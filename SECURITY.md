@@ -30,7 +30,7 @@ type/size/magic-byte checks, short-lived signed links, folder-per-flat policies)
 - Supabase access tokens stay valid until they expire (default 1 hour) even after sign-out-everywhere or account deletion; deleted accounts are blocked from every write meanwhile.
 - Receipt files are never deleted when an expense's receipt is replaced or removed (the audit trail may reference them).
 - Title search uses `ILIKE` without a trigram index (fast up to tens of thousands of expenses per flat; measured below).
-- Rate limiting and bot protection come from Supabase Auth settings; enable CAPTCHA before a public launch.
+- Rate limiting and bot protection come from Supabase Auth settings. The app supports Cloudflare Turnstile: set `VITE_TURNSTILE_SITE_KEY` and enable CAPTCHA in Supabase with the matching secret (see README, "CAPTCHA"). The widget is shown on sign-in, sign-up, forgot-password and every resend button, because Supabase then requires a token on all of those endpoints.
 - `unsafe-inline` styles are allowed in the CSP (the chart library and React set inline styles); scripts are strictly `self`.
 
 ## Performance (measured, 20,000 expenses / 120,000 shares in one flat, in-process Postgres)
@@ -41,7 +41,7 @@ First load is about 180 kB gzipped (React, Supabase, TanStack Query, app shell);
 ## Pre-launch checklist
 - [ ] Migrations 001-011 applied; `npm run smoke` passes against a development project.
 - [ ] Confirm email ON, custom SMTP, password length 8+, Site URL / Redirect URLs set to the production domain.
-- [ ] CAPTCHA on sign-up (Supabase Auth settings) and sensible rate limits.
+- [ ] CAPTCHA: site key in the host's env vars AND secret in Supabase (in that order, see README), plus sensible rate limits.
 - [ ] Production env has only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - [ ] Security headers are served (check with `curl -I https://your-domain/`).
 - [ ] Test data removed (`supabase/maintenance/cleanup_test_data.sql`) and the Storage receipts folders of test flats deleted.

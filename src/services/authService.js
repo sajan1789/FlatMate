@@ -5,11 +5,11 @@ import { supabase } from '../lib/supabaseClient'
 const callbackUrl = () => `${window.location.origin}/auth/callback`
 const normalizeEmail = (email) => email.trim().toLowerCase()
 
-export async function signUp({ fullName, email, password }) {
+export async function signUp({ fullName, email, password, captchaToken }) {
   const { data, error } = await supabase.auth.signUp({
     email: normalizeEmail(email),
     password,
-    options: { data: { full_name: fullName.trim() }, emailRedirectTo: callbackUrl() },
+    options: { data: { full_name: fullName.trim() }, emailRedirectTo: callbackUrl(), captchaToken },
   })
   if (error) throw error
   return {
@@ -21,8 +21,8 @@ export async function signUp({ fullName, email, password }) {
   }
 }
 
-export async function signIn({ email, password }) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password })
+export async function signIn({ email, password, captchaToken }) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password, options: { captchaToken } })
   if (error) throw error
   return data.session
 }
@@ -33,9 +33,10 @@ export async function signOut({ everywhere = false } = {}) {
   if (error) throw error
 }
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordReset({ email, captchaToken }) {
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
     redirectTo: `${window.location.origin}/reset-password`,
+    captchaToken,
   })
   if (error) throw error
 }
@@ -45,11 +46,11 @@ export async function updatePassword(password) {
   if (error) throw error
 }
 
-export async function resendConfirmation(email) {
+export async function resendConfirmation({ email, captchaToken }) {
   const { error } = await supabase.auth.resend({
     type: 'signup',
     email: normalizeEmail(email),
-    options: { emailRedirectTo: callbackUrl() },
+    options: { emailRedirectTo: callbackUrl(), captchaToken },
   })
   if (error) throw error
 }

@@ -6,6 +6,7 @@ import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
 import PasswordInput from '../../components/common/PasswordInput'
+import { CAPTCHA_MESSAGE, useCaptcha } from '../../hooks/useCaptcha'
 import { useCooldown } from '../../hooks/useCooldown'
 import * as authService from '../../services/authService'
 import { friendlyAuthError } from '../../utils/authErrors'
@@ -23,10 +24,12 @@ export default function RegisterPage() {
   const cooldown = useCooldown(60)
 
   // On success with email confirmation OFF the session starts and PublicOnlyRoute redirects into the app.
-  const register = useMutation({ mutationFn: authService.signUp, onSuccess: () => cooldown.start() })
+  const captcha = useCaptcha()
+  const register = useMutation({ mutationFn: authService.signUp, onSuccess: () => cooldown.start(), onSettled: captcha.reset })
   const resend = useMutation({
-    mutationFn: () => authService.resendConfirmation(form.email),
+    mutationFn: (captchaToken) => authService.resendConfirmation({ email: form.email, captchaToken }),
     onSuccess: () => { setResent(true); cooldown.start() },
+    onSettled: captcha.reset,
   })
 
   const set = (field) => (event) => {
@@ -43,7 +46,7 @@ export default function RegisterPage() {
       confirm: validatePasswordMatch(form.password, form.confirm),
     }
     setErrors(next)
-    if (!hasErrors(next)) register.mutate(form)
+    if (!hasErrors(next) && !captcha.pending) register.mutate({ ...form, captchaToken: captcha.token })
   }
 
   // Confirmation required: tell the user to check email. The wording is the same whether or not the
@@ -58,7 +61,8 @@ export default function RegisterPage() {
         </p>
         {resent && <Alert variant="success" className="mt-4 text-left">Another email is on its way.</Alert>}
         {resend.isError && <Alert variant="error" className="mt-4 text-left">{friendlyAuthError(resend.error)}</Alert>}
-        <Button variant="secondary" className="mt-5 w-full" onClick={() => resend.mutate()} loading={resend.isPending} disabled={cooldown.active}>
+        {captcha.widget && <div className="mt-4">{captcha.widget}</div>}
+        <Button variant="secondary" className="mt-5 w-full" onClick={() => resend.mutate(captcha.token)} loading={resend.isPending} disabled={cooldown.active || captcha.pending}>
           {cooldown.active ? `Resend in ${cooldown.remaining}s` : 'Resend email'}
         </Button>
         <p className="mt-5 text-sm text-slate-500">
@@ -88,7 +92,8 @@ export default function RegisterPage() {
         <Input label="Email" type="email" autoComplete="email" inputMode="email" icon={Mail} value={form.email} onChange={set('email')} error={errors.email} placeholder="you@example.com" />
         <PasswordInput label="Password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} hint="At least 8 characters, with letters and numbers." />
         <PasswordInput label="Confirm password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
-        <Button type="submit" size="lg" className="w-full" loading={register.isPending}>Create account</Button>
+        {captcha.widget}
+        <Button type="submit" size="lg" className="w-full" loading={register.isPending} disabled={captcha.pending} title={captcha.pending ? CAPTCHA_MESSAGE : undefined}>Create account</Button>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
         Already have an account? <Link to="/login" state={fromState} className="font-medium text-brand-600 hover:text-brand-700">Sign in</Link>

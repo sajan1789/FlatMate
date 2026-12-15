@@ -7,6 +7,7 @@ import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
 import PasswordInput from '../../components/common/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
+import { CAPTCHA_MESSAGE, useCaptcha } from '../../hooks/useCaptcha'
 import { useCooldown } from '../../hooks/useCooldown'
 import { postLoginPath } from '../../routes/guard'
 import * as authService from '../../services/authService'
@@ -23,16 +24,19 @@ export default function LoginPage() {
   const [resent, setResent] = useState(false)
   const cooldown = useCooldown(60)
 
+  const captcha = useCaptcha()
   const login = useMutation({
     mutationFn: authService.signIn,
+    onSettled: captcha.reset,
     onSuccess: () => {
       dismissExpired()
       navigate(postLoginPath(location), { replace: true })
     },
   })
   const resend = useMutation({
-    mutationFn: () => authService.resendConfirmation(form.email),
+    mutationFn: (captchaToken) => authService.resendConfirmation({ email: form.email, captchaToken }),
     onSuccess: () => { setResent(true); cooldown.start() },
+    onSettled: captcha.reset,
   })
 
   const set = (field) => (event) => {
@@ -44,9 +48,9 @@ export default function LoginPage() {
     event.preventDefault()
     const next = { email: validateEmail(form.email), password: form.password ? null : 'Password is required' }
     setErrors(next)
-    if (hasErrors(next)) return
+    if (hasErrors(next) || captcha.pending) return
     setResent(false)
-    login.mutate(form)
+    login.mutate({ ...form, captchaToken: captcha.token })
   }
 
   const notice = location.state?.message
@@ -68,13 +72,14 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" loading={login.isPending}>Sign in</Button>
+        {captcha.widget}
+        <Button type="submit" size="lg" className="w-full" loading={login.isPending} disabled={captcha.pending} title={captcha.pending ? CAPTCHA_MESSAGE : undefined}>Sign in</Button>
 
         {unverified && (
           <div className="rounded-xl bg-slate-50 p-3.5 text-sm text-slate-600">
             {resent ? <p role="status">Verification email sent. Check your inbox.</p> : <p>Didn’t get the email?</p>}
             {resend.isError && <p role="alert" className="mt-1 text-red-600">{friendlyAuthError(resend.error)}</p>}
-            <Button variant="secondary" size="sm" className="mt-2" onClick={() => resend.mutate()} loading={resend.isPending} disabled={cooldown.active}>
+            <Button variant="secondary" size="sm" className="mt-2" onClick={() => resend.mutate(captcha.token)} loading={resend.isPending} disabled={cooldown.active || captcha.pending}>
               {cooldown.active ? `Resend in ${cooldown.remaining}s` : 'Resend verification email'}
             </Button>
           </div>

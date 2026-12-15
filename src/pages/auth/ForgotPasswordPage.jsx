@@ -5,6 +5,7 @@ import { ArrowLeft, Mail, MailCheck } from 'lucide-react'
 import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
+import { CAPTCHA_MESSAGE, useCaptcha } from '../../hooks/useCaptcha'
 import { useCooldown } from '../../hooks/useCooldown'
 import * as authService from '../../services/authService'
 import { friendlyAuthError } from '../../utils/authErrors'
@@ -16,13 +17,14 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState(location.state?.email ?? '')
   const [error, setError] = useState(null)
   const cooldown = useCooldown(60)
-  const request = useMutation({ mutationFn: authService.requestPasswordReset, onSuccess: () => cooldown.start() })
+  const captcha = useCaptcha()
+  const request = useMutation({ mutationFn: authService.requestPasswordReset, onSuccess: () => cooldown.start(), onSettled: captcha.reset })
 
   const submit = (event) => {
     event.preventDefault()
     const problem = validateEmail(email)
     setError(problem)
-    if (!problem) request.mutate(email)
+    if (!problem && !captcha.pending) request.mutate({ email, captchaToken: captcha.token })
   }
 
   const back = (
@@ -40,9 +42,10 @@ export default function ForgotPasswordPage() {
         <p className="mt-2 text-sm text-slate-500">
           If an account exists for <span className="font-medium text-slate-700">{email.trim()}</span>, a link to reset your password is on its way. It expires after a short time.
         </p>
-        <Button variant="secondary" className="mt-5 w-full" onClick={() => request.mutate(email)} loading={request.isPending} disabled={cooldown.active}>
+        <Button variant="secondary" className="mt-5 w-full" onClick={() => request.mutate({ email, captchaToken: captcha.token })} loading={request.isPending} disabled={cooldown.active || captcha.pending}>
           {cooldown.active ? `Resend in ${cooldown.remaining}s` : 'Send again'}
         </Button>
+        {captcha.widget && <div className="mt-4">{captcha.widget}</div>}
         {back}
       </div>
     )
@@ -54,7 +57,8 @@ export default function ForgotPasswordPage() {
       <form onSubmit={submit} noValidate className="space-y-4">
         {request.isError && <Alert variant="error">{friendlyAuthError(request.error)}</Alert>}
         <Input label="Email" type="email" autoComplete="email" inputMode="email" icon={Mail} value={email} onChange={(e) => { setEmail(e.target.value); setError(null) }} error={error} placeholder="you@example.com" />
-        <Button type="submit" size="lg" className="w-full" loading={request.isPending}>Send reset link</Button>
+        {captcha.widget}
+        <Button type="submit" size="lg" className="w-full" loading={request.isPending} disabled={captcha.pending} title={captcha.pending ? CAPTCHA_MESSAGE : undefined}>Send reset link</Button>
       </form>
       {back}
     </>

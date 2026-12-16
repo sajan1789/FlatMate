@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canReverse, emptySettleForm, partitionPairs, reversedIds, toSettleArgs, validateSettleForm } from './settlement'
+import { canReverse, emptySettleForm, mineTotals, partitionPairs, reversedIds, toSettleArgs, validateSettleForm } from './settlement'
 
 const base = { amount: '100', method: 'cash', date: '2026-03-01', notes: '' }
 const ctx = { outstandingPaise: 60000, today: '2026-03-05' }
@@ -35,6 +35,11 @@ describe('settle form', () => {
     const { mine, others } = partitionPairs(pairs, 'a')
     expect(mine).toEqual([{ from: 'a', to: 'b', amountPaise: 5, other: 'b', iOwe: true }, { from: 'c', to: 'a', amountPaise: 7, other: 'c', iOwe: false }])
     expect(others).toEqual([{ from: 'b', to: 'c', amountPaise: 9 }])
+  })
+  it('totals what I owe and am owed (shared by Balances and the Dashboard)', () => {
+    const pairs = [{ from: 'a', to: 'b', amountPaise: 500 }, { from: 'a', to: 'd', amountPaise: 250 }, { from: 'c', to: 'a', amountPaise: 700 }]
+    expect(mineTotals(partitionPairs(pairs, 'a').mine)).toEqual({ owe: 750, owed: 700, net: -50 })
+    expect(mineTotals([])).toEqual({ owe: 0, owed: 0, net: 0 })
   })
 })
 

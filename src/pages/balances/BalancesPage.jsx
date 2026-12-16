@@ -5,7 +5,7 @@ import Button from '../../components/common/Button'
 import Card, { CardHeader } from '../../components/common/Card'
 import EmptyState from '../../components/common/EmptyState'
 import PageHeader from '../../components/common/PageHeader'
-import Spinner from '../../components/common/Spinner'
+import { StatsSkeleton } from '../../components/common/Skeleton'
 import ReverseModal from '../../components/balances/ReverseModal'
 import SettleModal from '../../components/balances/SettleModal'
 import { MyPairs, OtherPairs } from '../../components/balances/PairList'
@@ -17,7 +17,7 @@ import { usePeople } from '../../hooks/useFlats'
 import { usePairBalances, useRecordSettlement, useReverseSettlement } from '../../hooks/useSettlements'
 import { friendlyApiError } from '../../utils/apiErrors'
 import { formatINR } from '../../utils/money'
-import { partitionPairs } from '../../utils/settlement'
+import { mineTotals, partitionPairs } from '../../utils/settlement'
 
 export default function BalancesPage() {
   const { user } = useAuth()
@@ -31,9 +31,7 @@ export default function BalancesPage() {
   const [saved, setSaved] = useState(null)
 
   const { mine, others } = partitionPairs(pairsQuery.data ?? [], user.id)
-  const owe = mine.filter((p) => p.iOwe).reduce((sum, p) => sum + p.amountPaise, 0)
-  const owed = mine.filter((p) => !p.iOwe).reduce((sum, p) => sum + p.amountPaise, 0)
-  const net = owed - owe
+  const { owe, owed, net } = mineTotals(mine)
   const nameOf = (id) => (id === user.id ? 'You' : people[id]?.name ?? 'Former member')
 
   const close = () => { setSettling(null); record.reset() }
@@ -54,16 +52,16 @@ export default function BalancesPage() {
     <>
       <PageHeader title="Balances" description="Who owes whom in your flat, netted between each pair of people." />
       {saved && <Alert variant="success" className="mb-4">{saved}</Alert>}
-      {pairsQuery.isLoading && <Spinner label="Loading balances" />}
+      {pairsQuery.isLoading && <StatsSkeleton count={3} />}
       {pairsQuery.isError && (
         <Card><EmptyState icon={CloudOff} title="Couldn’t load balances" description={friendlyApiError(pairsQuery.error)} action={<Button onClick={() => pairsQuery.refetch()}>Retry</Button>} /></Card>
       )}
       {pairsQuery.isSuccess && (
         <div className="grid grid-cols-1 gap-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatCard icon={ArrowUpRight} label="You owe" value={formatINR(owe)} tone={owe > 0 ? 'bad' : 'neutral'} />
             <StatCard icon={ArrowDownLeft} label="You are owed" value={formatINR(owed)} tone={owed > 0 ? 'good' : 'neutral'} />
-            <StatCard icon={Scale} label="Net balance" value={`${net > 0 ? '+' : net < 0 ? '−' : ''}${formatINR(Math.abs(net))}`} tone={net > 0 ? 'good' : net < 0 ? 'bad' : 'neutral'}
+            <StatCard className="col-span-2 sm:col-span-1" icon={Scale} label="Net balance" value={`${net > 0 ? '+' : net < 0 ? '−' : ''}${formatINR(Math.abs(net))}`} tone={net > 0 ? 'good' : net < 0 ? 'bad' : 'neutral'}
               hint={net > 0 ? 'You are owed overall' : net < 0 ? 'You owe overall' : 'All settled'} />
           </div>
 

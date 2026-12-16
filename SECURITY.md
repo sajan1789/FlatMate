@@ -46,3 +46,7 @@ First load is about 180 kB gzipped (React, Supabase, TanStack Query, app shell);
 - [ ] Security headers are served (check with `curl -I https://your-domain/`).
 - [ ] Test data removed (`supabase/maintenance/cleanup_test_data.sql`) and the Storage receipts folders of test flats deleted.
 - [ ] Point-in-time recovery / backups enabled in Supabase.
+
+## Service worker (installable app)
+
+`dist/sw.js` caches the app's own static files only. It ignores every non-GET request and every cross-origin request (Supabase, Cloudflare), so authentication tokens, API responses, receipts and financial data are never written to Cache Storage. This is checked by the browser test `pwa.mjs` (cache entries are all same-origin build files, none from Supabase). `sw.js` and the manifest are served with `Cache-Control: no-cache` so a fixed worker is picked up immediately. React Query's cache lives in memory only and is cleared on sign-out.

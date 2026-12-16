@@ -4,6 +4,7 @@ import Card from '../../components/common/Card'
 import EmptyState from '../../components/common/EmptyState'
 import PageHeader from '../../components/common/PageHeader'
 import Spinner from '../../components/common/Spinner'
+import InstallCard from '../../components/profile/InstallCard'
 import DeleteAccountCard from '../../components/profile/DeleteAccountCard'
 import ChangePasswordForm from '../../components/profile/ChangePasswordForm'
 import ProfileForm from '../../components/profile/ProfileForm'
@@ -30,6 +31,7 @@ export default function SettingsPage() {
           </Card>
         )}
         {profile && <ProfileForm key={profile.updated_at ?? profile.id} profile={profile} />}
+        <InstallCard />
         <ChangePasswordForm />
         <SessionCard />
         <DeleteAccountCard />

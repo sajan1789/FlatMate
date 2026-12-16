@@ -11,12 +11,16 @@ export const queryClient = new QueryClient({
     },
   }),
   defaultOptions: {
+    // 'always': try the request even when the browser says it is offline, so the screen shows a real error
+    // (with Retry) instead of waiting forever. For writes this matters most: a payment or expense must fail
+    // visibly while offline, never sit queued and run later without the person noticing.
     queries: {
+      networkMode: 'always',
       staleTime: 30_000,
       refetchOnWindowFocus: true,
-      // Never retry permission / validation failures, only transient ones.
-      retry: (failureCount, error) => failureCount < 2 && !(error?.code && String(error.code).startsWith('4')),
+      // Never retry permission / validation failures, nor while the browser reports no connection (show the error + Retry at once).
+      retry: (failureCount, error) => failureCount < 2 && navigator.onLine !== false && !(error?.code && String(error.code).startsWith('4')),
     },
-    mutations: { retry: false },
+    mutations: { retry: false, networkMode: 'always' },
   },
 })

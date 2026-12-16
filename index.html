@@ -3,13 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2563eb" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FlatMate" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="FlatMate: split flat expenses fairly, with exactly the people who share them." />
     <title>FlatMate</title>
+    <style>
+      /* Launch screen: visible while the app code loads, replaced as soon as React renders. */
+      .boot { display: flex; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f8fafc; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+      .boot-logo { display: flex; width: 72px; height: 72px; align-items: center; justify-content: center; border-radius: 20px; background: #2563eb; box-shadow: 0 8px 24px -8px rgb(37 99 235 / .6); }
+      .boot-name { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+      .boot-bar { width: 96px; height: 3px; overflow: hidden; border-radius: 3px; background: #dbeafe; }
+      .boot-bar::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 3px; background: #2563eb; animation: boot-slide 1.1s ease-in-out infinite; }
+      @keyframes boot-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-bar::after { animation: none; width: 100%; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading FlatMate">
+        <div class="boot-logo">
+          <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 32 32 16l18 16v16a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3Z" fill="#fff"/><path d="M27 51V37h10v14" fill="#2563eb"/></svg>
+        </div>
+        <div class="boot-name">FlatMate</div>
+        <div class="boot-bar"></div>
+      </div>
+    </div>
+    <noscript>FlatMate needs JavaScript to run.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

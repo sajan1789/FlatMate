@@ -57,3 +57,12 @@ Supabase can require a CAPTCHA token on sign-up, sign-in, password reset and res
 4. Test sign-up, sign-in, forgot-password and resend on the live site.
 
 With the variable empty (local development, `npm run smoke`) the widget is hidden and no token is sent. While Supabase CAPTCHA is on, the smoke test and the e2e scripts that call the Auth API directly will be refused, so run them before enabling it, or against a separate project. The Content-Security-Policy in `vercel.json` and `public/_headers` already allows `challenges.cloudflare.com`.
+
+## Install on a phone (PWA) and offline behaviour
+
+FlatMate is an installable web app. On **Android (Chrome)**: open the site, tap the **⋮** menu, then **Install app** (or **Add to Home screen**); Settings inside the app also shows an **Install app** button when the browser offers it. It then opens full screen with no address bar, with its own icon and launch screen. On **iPhone (Safari)**: tap Share, then **Add to Home Screen**.
+
+- A small service worker (`pwa/sw.template.js`, built into `dist/sw.js`) keeps only the app's own files (HTML, JS, CSS, icons) so it opens quickly and shows an offline screen. It only ever touches same-origin GET requests: every Supabase call (data, sign-in, storage) goes straight to the network, so **no balances, expenses, tokens or private responses are stored**, and nothing can be saved while offline.
+- While offline a banner says so. Adding an expense or recording a payment fails with a clear message and is **never queued**; nothing is sent later without you pressing the button again.
+- When a new version is deployed, a "new version is ready" bar appears; tapping **Reload** switches to it (an open form is never wiped without you choosing).
+- The worker is registered only in production builds, never in `npm run dev`. Icons live in `public/icons/`, the manifest in `public/manifest.webmanifest`.

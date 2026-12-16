@@ -21,6 +21,10 @@ export const supabase = createClient(
   isSupabaseConfigured ? url : 'http://localhost:54321',
   isSupabaseConfigured ? anonKey : 'placeholder-anon-key',
   {
+    // Reads are retried by TanStack Query (see queryClient.js, which also stops at once when the phone is offline).
+    // Turning the library's own GET retries off avoids stacking two retry layers, which left screens
+    // "loading" for ~20 seconds on a dead connection. Writes (RPC) were never retried automatically.
+    db: { retry: false },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import Logo from '../common/Logo'
+import StatusBanners from './StatusBanners'
 
 const POINTS = [
   'Choose exactly who shares each expense',
@@ -41,6 +42,7 @@ export default function AuthLayout() {
           </div>
         </div>
       </main>
+      <StatusBanners />
     </div>
   )
 }

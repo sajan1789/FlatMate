@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
   }
 
   const back = (
-    <Link to="/login" className="mt-6 flex items-center justify-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700">
+    <Link to="/login" className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700">
       <ArrowLeft className="size-4" aria-hidden /> Back to sign in
     </Link>
   )

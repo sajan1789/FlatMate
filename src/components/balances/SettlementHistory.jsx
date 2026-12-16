@@ -41,7 +41,7 @@ export default function SettlementHistory({ flatId, people, meId, isAdmin, onRev
                 </p>
                 {s.notes && <p className="mt-0.5 truncate text-xs text-slate-500">“{s.notes}”</p>}
                 {canReverse(s, { meId, isAdmin, people, reversed }) && (
-                  <button type="button" onClick={() => onReverse(s)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-red-600">
+                  <button type="button" onClick={() => onReverse(s)} className="-ml-2 mt-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-700 sm:min-h-8">
                     <Undo2 className="size-3.5" aria-hidden />Reverse
                   </button>
                 )}

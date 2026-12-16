@@ -2,6 +2,7 @@ import { Outlet, useMatches } from 'react-router-dom'
 import { useEffect } from 'react'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
+import StatusBanners from './StatusBanners'
 import Topbar from './Topbar'
 
 export default function AppLayout() {
@@ -12,11 +13,12 @@ export default function AppLayout() {
       <Sidebar />
       <div className="lg:pl-64">
         <Topbar />
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
           <Outlet />
         </main>
       </div>
       <BottomNav />
+      <StatusBanners />
     </div>
   )
 }

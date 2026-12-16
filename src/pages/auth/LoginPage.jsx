@@ -67,8 +67,8 @@ export default function LoginPage() {
         <Input label="Email" type="email" autoComplete="email" inputMode="email" icon={Mail} value={form.email} onChange={set('email')} error={errors.email} placeholder="you@example.com" />
         <div>
           <PasswordInput label="Password" autoComplete="current-password" value={form.password} onChange={set('password')} error={errors.password} placeholder="Your password" />
-          <div className="mt-2 text-right">
-            <Link to="/forgot-password" state={{ email: form.email }} className="text-sm font-medium text-brand-600 hover:text-brand-700">Forgot password?</Link>
+          <div className="mt-1 text-right">
+            <Link to="/forgot-password" state={{ email: form.email }} className="inline-block py-2.5 text-sm font-medium text-brand-600 hover:text-brand-700">Forgot password?</Link>
           </div>
         </div>
 
@@ -86,7 +86,7 @@ export default function LoginPage() {
         )}
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
-        New to FlatMate? <Link to="/register" state={location.state?.from ? { from: location.state.from } : undefined} className="font-medium text-brand-600 hover:text-brand-700">Create an account</Link>
+        New to FlatMate? <Link to="/register" state={location.state?.from ? { from: location.state.from } : undefined} className="inline-block py-2.5 font-medium text-brand-600 hover:text-brand-700">Create an account</Link>
       </p>
     </>
   )

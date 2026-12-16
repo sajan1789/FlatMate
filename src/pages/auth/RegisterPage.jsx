@@ -96,7 +96,7 @@ export default function RegisterPage() {
         <Button type="submit" size="lg" className="w-full" loading={register.isPending} disabled={captcha.pending} title={captcha.pending ? CAPTCHA_MESSAGE : undefined}>Create account</Button>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
-        Already have an account? <Link to="/login" state={fromState} className="font-medium text-brand-600 hover:text-brand-700">Sign in</Link>
+        Already have an account? <Link to="/login" state={fromState} className="inline-block py-2.5 font-medium text-brand-600 hover:text-brand-700">Sign in</Link>
       </p>
     </>
   )

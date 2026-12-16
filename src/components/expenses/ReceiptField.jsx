@@ -31,7 +31,7 @@ export default function ReceiptField({ value, onChange, existingPath, disabled }
       <p className="mb-1.5 text-sm font-medium text-slate-700">Receipt <span className="font-normal text-slate-500">(optional, JPEG/PNG/WebP up to 5 MB)</span></p>
       <div className="flex flex-wrap items-center gap-3">
         <input ref={input} id="receipt-input" type="file" accept={RECEIPT_ACCEPT} onChange={pick} disabled={disabled} className="sr-only" />
-        <label htmlFor="receipt-input" className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus-within:ring-2">
+        <label htmlFor="receipt-input" className="inline-flex h-11 cursor-pointer sm:h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus-within:ring-2">
           <ImagePlus className="size-4" aria-hidden />{value.file || showExisting ? 'Replace image' : 'Choose image'}
         </label>
         {(value.file || showExisting) && <Button variant="ghost" size="sm" icon={Trash2} onClick={clear} disabled={disabled}>Remove</Button>}

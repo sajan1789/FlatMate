@@ -40,7 +40,7 @@ export default function MonthlyChart({ months, granularity = 'month', unit = 'mo
         <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs" role="group" aria-label="View">
           {[['chart', BarChart3, 'Chart'], ['table', Table2, 'Table']].map(([key, Icon, text]) => (
             <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium ${view === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-700'}`}>
+              className={`flex min-h-9 items-center gap-1 rounded-md px-3 py-1 font-medium sm:min-h-0 sm:px-2.5 ${view === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-700'}`}>
               <Icon className="size-3.5" aria-hidden />{text}
             </button>
           ))}

@@ -53,6 +53,13 @@ export function partitionPairs(pairs, meId) {
   return { mine, others }
 }
 
+/** What `meId` owes and is owed in total, from the "mine" pairs. The Balances page and the Dashboard both use this. */
+export function mineTotals(mine) {
+  const owe = mine.filter((p) => p.iOwe).reduce((sum, p) => sum + p.amountPaise, 0)
+  const owed = mine.filter((p) => !p.iOwe).reduce((sum, p) => sum + p.amountPaise, 0)
+  return { owe, owed, net: owed - owe }
+}
+
 /** Ids of payments that already have a reversal in `settlements`. */
 export const reversedIds = (settlements) => new Set(settlements.filter((s) => s.reversesId).map((s) => s.reversesId))
 

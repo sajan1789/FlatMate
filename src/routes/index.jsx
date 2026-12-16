@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout'
 import AuthLayout from '../components/layout/AuthLayout'
 import ErrorPage from '../pages/ErrorPage'
@@ -54,6 +54,7 @@ export const router = createBrowserRouter([
                 element: <RequireFlat />,
                 children: [
                   { path: '/', lazy: page(() => import('../pages/dashboard/DashboardPage')), handle: { title: 'Dashboard' } },
+                  { path: '/dashboard', element: <Navigate to="/" replace /> },
                   { path: '/expenses/new', lazy: page(() => import('../pages/expenses/AddExpensePage')), handle: { title: 'Add expense' } },
                   { path: '/expenses/:id/edit', lazy: page(() => import('../pages/expenses/EditExpensePage')), handle: { title: 'Edit expense' } },
                   { path: '/my-expenses', lazy: page(() => import('../pages/expenses/MyExpensesPage')), handle: { title: 'My Expenses' } },

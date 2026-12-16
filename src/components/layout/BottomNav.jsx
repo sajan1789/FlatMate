@@ -6,7 +6,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(15_23_42/0.15)] backdrop-blur lg:hidden"
     >
       <ul className="mx-auto flex max-w-xl">
         {NAV_ITEMS.map(({ to, short, icon: Icon, end }) => (
@@ -16,13 +16,19 @@ export default function BottomNav() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
-                  isActive ? 'text-brand-600' : 'text-slate-500 active:text-slate-700',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
+                  isActive ? 'text-brand-700' : 'text-slate-600 active:text-slate-900',
                 )
               }
             >
-              <Icon className="size-5" aria-hidden />
-              {short}
+              {({ isActive }) => (
+                <>
+                  <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', isActive ? 'bg-brand-100' : 'bg-transparent')}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  {short}
+                </>
+              )}
             </NavLink>
           </li>
         ))}

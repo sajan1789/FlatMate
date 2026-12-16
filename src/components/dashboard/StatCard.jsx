@@ -3,9 +3,9 @@ import Card from '../common/Card'
 const TONES = { neutral: 'text-slate-900', good: 'text-emerald-700', bad: 'text-red-700' }
 
 /** One headline number with a label and a plain-language hint. */
-export default function StatCard({ icon: Icon, label, value, hint, tone = 'neutral' }) {
+export default function StatCard({ icon: Icon, label, value, hint, tone = 'neutral', className = '' }) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className={`p-4 sm:p-5 ${className}`}>
       <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
         {Icon && <Icon className="size-4" aria-hidden />}
         <span>{label}</span>

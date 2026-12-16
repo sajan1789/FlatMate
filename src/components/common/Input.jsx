@@ -2,13 +2,13 @@ import { useId } from 'react'
 import { cn } from '../../utils/cn'
 
 /** Labelled text input with hint and error text wired up for screen readers. */
-export default function Input({ label, error, hint, icon: Icon, endSlot, className, id, ...props }) {
+export default function Input({ label, error, hint, icon: Icon, endSlot, className, labelClassName, id, ...props }) {
   const autoId = useId()
   const inputId = id ?? autoId
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
   return (
     <div className={className}>
-      {label && <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label>}
+      {label && <label htmlFor={inputId} className={cn('mb-1.5 block text-sm font-medium text-slate-700', labelClassName)}>{label}</label>}
       <div className="relative">
         {Icon && <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
         <input

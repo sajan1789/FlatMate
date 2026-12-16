@@ -10,7 +10,7 @@ export default function Card({ className, children, ...props }) {
 
 export function CardHeader({ title, description, action, className }) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4', className)}>
+    <div className={cn('flex items-start justify-between gap-4 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4', className)}>
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-slate-900">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
@@ -21,5 +21,5 @@ export function CardHeader({ title, description, action, className }) {
 }
 
 export function CardBody({ className, children }) {
-  return <div className={cn('p-5', className)}>{children}</div>
+  return <div className={cn('p-4 sm:p-5', className)}>{children}</div>
 }

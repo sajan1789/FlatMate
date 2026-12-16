@@ -10,7 +10,7 @@ export default function MyExpensesPage() {
       <PageHeader
         title="My Expenses"
         description="Only the expenses you take part in, with your share of each."
-        action={<Link to="/expenses/new"><Button icon={Plus}>Add expense</Button></Link>}
+        action={<Link to="/expenses/new" className="hidden sm:block"><Button icon={Plus}>Add expense</Button></Link>}
       />
       <ExpenseBrowser scope="mine" emptyTitle="Nothing shared with you yet" emptyDescription="Expenses you take part in will appear here, with your share of each." />
     </>

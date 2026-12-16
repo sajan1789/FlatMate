@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Alert from '../../components/common/Alert'
 import PageHeader from '../../components/common/PageHeader'
+import FormScreenHeader from '../../components/layout/FormScreenHeader'
 import Spinner from '../../components/common/Spinner'
 import ExpenseForm from '../../components/expenses/ExpenseForm'
 import { useAuth } from '../../hooks/useAuth'
@@ -46,8 +48,9 @@ export default function AddExpensePage() {
 
   return (
     <>
-      <PageHeader title="Add expense" description="Record something you paid for and choose who shares it." />
-      {!initial ? <Spinner label="Loading members" /> : (
+      <FormScreenHeader title="Add expense" backTo="/activity" />
+      <div className="max-sm:hidden"><PageHeader title="Add expense" description="Record something you paid and choose who shares it." /></div>
+      {members.isError ? <Alert variant="error">{friendlyApiError(members.error)}</Alert> : !initial ? <Spinner label="Loading members" /> : (
         <ExpenseForm members={members.data} meId={user.id} initialForm={initial} mode="create" submitting={create.isPending || uploading}
           serverError={uploadError ?? (create.isError ? friendlyApiError(create.error) : null)} onSubmit={submit} cancelTo="/activity" />
       )}

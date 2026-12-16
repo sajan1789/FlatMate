@@ -55,8 +55,8 @@ export const router = createBrowserRouter([
                 children: [
                   { path: '/', lazy: page(() => import('../pages/dashboard/DashboardPage')), handle: { title: 'Dashboard' } },
                   { path: '/dashboard', element: <Navigate to="/" replace /> },
-                  { path: '/expenses/new', lazy: page(() => import('../pages/expenses/AddExpensePage')), handle: { title: 'Add expense' } },
-                  { path: '/expenses/:id/edit', lazy: page(() => import('../pages/expenses/EditExpensePage')), handle: { title: 'Edit expense' } },
+                  { path: '/expenses/new', lazy: page(() => import('../pages/expenses/AddExpensePage')), handle: { title: 'Add expense', focus: true } },
+                  { path: '/expenses/:id/edit', lazy: page(() => import('../pages/expenses/EditExpensePage')), handle: { title: 'Edit expense', focus: true } },
                   { path: '/my-expenses', lazy: page(() => import('../pages/expenses/MyExpensesPage')), handle: { title: 'My Expenses' } },
                   { path: '/activity', lazy: page(() => import('../pages/expenses/ActivityPage')), handle: { title: 'Flat Activity' } },
                   { path: '/balances', lazy: page(() => import('../pages/balances/BalancesPage')), handle: { title: 'Balances' } },

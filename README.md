@@ -66,3 +66,7 @@ FlatMate is an installable web app. On **Android (Chrome)**: open the site, tap 
 - While offline a banner says so. Adding an expense or recording a payment fails with a clear message and is **never queued**; nothing is sent later without you pressing the button again.
 - When a new version is deployed, a "new version is ready" bar appears; tapping **Reload** switches to it (an open form is never wiped without you choosing).
 - The worker is registered only in production builds, never in `npm run dev`. Icons live in `public/icons/`, the manifest in `public/manifest.webmanifest`.
+- On phones, pinch and double-tap zoom are switched off so the installed app feels native (`index.html` viewport, `touch-action: manipulation`, and `src/pwa/preventZoom.js` for iPhone Safari, which ignores the viewport setting). Every text field uses 16px text, so iOS never zooms into a field. Desktop browser zoom is unaffected. This is a deliberate trade-off: people who rely on pinch-zoom can use the phone's own Zoom or Larger Text accessibility settings.
+
+### Add expense form
+New expenses are always **paid by the person adding them**; there is no "Paid by" or "Notes" field. Editing an older expense keeps its original payer and notes unchanged (both are still sent back on save, because `update_expense` rewrites them).

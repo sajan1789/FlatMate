@@ -1,24 +1,32 @@
 import { Outlet, useMatches } from 'react-router-dom'
 import { useEffect } from 'react'
+import { cn } from '../../utils/cn'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
 import StatusBanners from './StatusBanners'
 import Topbar from './Topbar'
 
 export default function AppLayout() {
-  const title = [...useMatches()].reverse().find((m) => m.handle?.title)?.handle.title
+  const handle = [...useMatches()].reverse().find((m) => m.handle?.title)?.handle
+  const title = handle?.title
+  // "Focus" pages (Add/Edit expense) take the whole phone screen: their own header and a Save bar
+  // replace the top bar and bottom navigation. Both stay mounted (hidden with CSS) and return on larger screens.
+  const focus = Boolean(handle?.focus)
   useEffect(() => { document.title = title ? `${title} · FlatMate` : 'FlatMate' }, [title])
   return (
     <div className="min-h-dvh bg-slate-50">
       <Sidebar />
       <div className="lg:pl-64">
-        <Topbar />
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pb-10">
+        <div className={cn(focus && 'max-sm:hidden')}><Topbar /></div>
+        <main className={cn(
+          'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 lg:pb-10',
+          focus ? 'pb-28 pt-0 sm:py-6' : 'py-5 pb-32 sm:py-6',
+        )}>
           <Outlet />
         </main>
       </div>
-      <BottomNav />
-      <StatusBanners />
+      <div className={cn(focus && 'max-sm:hidden')}><BottomNav /></div>
+      <StatusBanners aboveFormBar={focus} />
     </div>
   )
 }

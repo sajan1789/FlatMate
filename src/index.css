@@ -24,6 +24,9 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* No double-tap zoom (taps respond at once, like a native app). Pinch zoom: see src/pwa/preventZoom.js. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-slate-50 font-sans text-slate-900 antialiased;
@@ -46,5 +49,21 @@
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Horizontal chip rows scroll by swipe without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/*
+ * On touch screens, hide the fixed Save bar while the on-screen keyboard is likely open (a text field has focus):
+ * on iPhone a fixed bar would otherwise float over the form or sit behind the keyboard. It returns on "Done".
+ */
+@media (pointer: coarse) {
+  body:has(input:not([type='checkbox'], [type='radio'], [type='file'], [type='date']):focus, textarea:focus) .keyboard-hide {
+    display: none;
   }
 }

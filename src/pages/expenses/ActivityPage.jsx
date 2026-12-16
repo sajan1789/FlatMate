@@ -10,7 +10,7 @@ export default function ActivityPage() {
       <PageHeader
         title="Flat Activity"
         description="Every expense in the flat. Seeing one here doesn’t mean you owe anything for it."
-        action={<Link to="/expenses/new"><Button icon={Plus}>Add expense</Button></Link>}
+        action={<Link to="/expenses/new" className="hidden sm:block"><Button icon={Plus}>Add expense</Button></Link>}
       />
       <ExpenseBrowser scope="all" showAddedBy emptyTitle="No expenses yet" emptyDescription="Add the first shared expense for your flat." />
     </>

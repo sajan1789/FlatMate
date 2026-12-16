@@ -6,6 +6,7 @@ import Button from '../../components/common/Button'
 import Card from '../../components/common/Card'
 import EmptyState from '../../components/common/EmptyState'
 import PageHeader from '../../components/common/PageHeader'
+import FormScreenHeader from '../../components/layout/FormScreenHeader'
 import Spinner from '../../components/common/Spinner'
 import ExpenseForm from '../../components/expenses/ExpenseForm'
 import { useAuth } from '../../hooks/useAuth'
@@ -30,16 +31,17 @@ export default function EditExpensePage() {
   const [uploadError, setUploadError] = useState(null)
   const initial = useMemo(() => (expense.data ? formFromExpense(expense.data) : null), [expense.data])
 
-  if (expense.isLoading || members.isLoading || people.isLoading) return <Spinner label="Loading expense" />
+  const header = <FormScreenHeader title="Edit expense" backTo="/activity" />
+  if (expense.isLoading || members.isLoading || people.isLoading) return <>{header}<Spinner label="Loading expense" /></>
   const e = expense.data
   if (!e || e.flatId !== activeFlatId) {
-    return <Card><EmptyState icon={SearchX} title="Expense not found" description="It may have been deleted, or it belongs to another flat." action={<Link to="/activity"><Button>Back to activity</Button></Link>} /></Card>
+    return <>{header}<Card><EmptyState icon={SearchX} title="Expense not found" description="It may have been deleted, or it belongs to another flat." action={<Link to="/activity"><Button>Back to activity</Button></Link>} /></Card></>
   }
   const blocked = !canChangeExpense(e, user.id, isAdmin)
     ? 'Only the person who added this expense, or a flat admin, can change it.'
     : involvesFormerMember(e, people.data ?? {}) ? 'Someone in this expense has left the flat, so it is kept as a read-only record.' : null
   if (blocked) {
-    return <Card><EmptyState icon={Lock} title="This expense can’t be edited" description={blocked} action={<Link to="/activity"><Button>Back to activity</Button></Link>} /></Card>
+    return <>{header}<Card><EmptyState icon={Lock} title="This expense can’t be edited" description={blocked} action={<Link to="/activity"><Button>Back to activity</Button></Link>} /></Card></>
   }
 
   const conflict = update.isError && /changed|updated|stale|conflict/i.test(update.error?.message ?? '')
@@ -66,7 +68,8 @@ export default function EditExpensePage() {
 
   return (
     <>
-      <PageHeader title="Edit expense" description="Shares are recalculated and balances update straight away." />
+      {header}
+      <div className="max-sm:hidden"><PageHeader title="Edit expense" description="Shares are recalculated and balances update straight away." /></div>
       {conflict && <Alert variant="warning" className="mb-4">Someone else changed this expense while you were editing. Reload to see the latest version.</Alert>}
       <ExpenseForm members={members.data} meId={user.id} initialForm={initial} mode="edit" submitting={update.isPending || uploading} existingReceiptPath={e.receiptPath}
         serverError={uploadError ?? (update.isError ? friendlyApiError(update.error) : null)} onSubmit={submit} cancelTo="/activity" />

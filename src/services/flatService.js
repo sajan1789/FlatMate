@@ -16,7 +16,7 @@ export async function listMyFlats(userId) {
   )
   return rows
     .filter((row) => row.flats)
-    .map((row) => ({ id: row.flats.id, name: row.flats.name, createdBy: row.flats.created_by, myRole: row.role }))
+    .map((row) => ({ id: row.flats.id, name: row.flats.name, createdBy: row.flats.created_by, createdAt: row.flats.created_at, myRole: row.role }))
 }
 
 /** Every person who is or was in the flat (so names on old expenses still resolve). Filter on `status` for current members. */

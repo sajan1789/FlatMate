@@ -60,6 +60,33 @@ export function mineTotals(mine) {
   return { owe, owed, net: owed - owe }
 }
 
+/** Signed balance with one person from `meId`'s side: positive = they owe me, negative = I owe them, 0 = settled. */
+export function signedWith(pairs, meId, otherId) {
+  for (const p of pairs) {
+    if (p.from === otherId && p.to === meId) return p.amountPaise
+    if (p.from === meId && p.to === otherId) return -p.amountPaise
+  }
+  return 0
+}
+
+/**
+ * Explains one current pair balance for the cycle: carried in + this cycle's shared expenses + payments = now.
+ * It only rearranges figures the database already produced (opening balances as of the day before the cycle,
+ * the current balance, and the payments recorded in the cycle); the expense part is what remains, so the lines
+ * always add up exactly. Values are from the row's point of view (positive = adds to what the row says is owed).
+ */
+export function explainPair({ pair, meId, opening, payments }) {
+  const sign = pair.iOwe ? -1 : 1
+  const now = pair.amountPaise * sign
+  const start = signedWith(opening, meId, pair.other)
+  let paid = 0
+  for (const s of payments) {
+    if (s.paidBy === pair.other && s.paidTo === meId) paid -= s.amountPaise // they paid me: they owe me less
+    else if (s.paidBy === meId && s.paidTo === pair.other) paid += s.amountPaise // I paid them: I owe them less
+  }
+  return { opening: start * sign, payments: paid * sign, expenses: (now - start - paid) * sign }
+}
+
 /** Ids of payments that already have a reversal in `settlements`. */
 export const reversedIds = (settlements) => new Set(settlements.filter((s) => s.reversesId).map((s) => s.reversesId))
 
@@ -70,5 +97,6 @@ export const reversedIds = (settlements) => new Set(settlements.filter((s) => s.
 export function canReverse(settlement, { meId, isAdmin, people, reversed }) {
   if (settlement.reversesId || reversed.has(settlement.id)) return false
   if (people[settlement.paidBy]?.status !== 'active' || people[settlement.paidTo]?.status !== 'active') return false
-  return isAdmin || settlement.paidBy === meId || settlement.paidTo === meId
+  // Only the person who received (and confirmed) the money, or a flat admin, can undo it (database rule, migration 012).
+  return isAdmin || settlement.paidTo === meId
 }

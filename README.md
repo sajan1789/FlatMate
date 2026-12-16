@@ -70,3 +70,10 @@ FlatMate is an installable web app. On **Android (Chrome)**: open the site, tap 
 
 ### Add expense form
 New expenses are always **paid by the person adding them**; there is no "Paid by" or "Notes" field. Editing an older expense keeps its original payer and notes unchanged (both are still sent back on save, because `update_expense` rewrites them).
+
+## How money works in FlatMate (monthly cycles)
+
+- **Cycles run from the 8th to the 7th.** Every expense belongs to the cycle of its date; the Dashboard shows the current cycle, its dates and its total, and *Monthly history* shows any past cycle: opening balances, expenses, payments and closing balances.
+- **Balances are a running total that never resets.** Whatever is still unpaid on the 7th is simply still owed on the 8th (it is marked "carried from before 8 Dec" on the Dashboard). New expenses add to it; nothing is recalculated from scratch.
+- **There is no Settle Up.** People pay each other outside the app (UPI, cash, bank) on any day. The person who **received** the money taps **Received?** next to the payer's name (Dashboard or Balances), checks the amount (lower it for a part payment) and the date, and confirms. Only the receiver can confirm, so nobody can mark their own debt as paid; a mistake can be undone by the receiver or a flat admin, and the record stays in the history.
+- **Closed cycles are locked.** The previous cycle can still be corrected until the 10th; after that, expenses dated in it can't be added, edited or deleted, and payments can't be dated in it. This keeps past months exactly as they were. All of this is enforced in the database (migration 012), in India time.

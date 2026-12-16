@@ -64,3 +64,14 @@ describe('route guard', () => {
     expect(postLoginPath({})).toBe('/')
   })
 })
+
+describe('database messages that mentioned "settle up" are reworded', () => {
+  it('explains how to clear a balance without a Settle Up feature', async () => {
+    const { friendlyApiError } = await import('./apiErrors')
+    expect(friendlyApiError({ code: 'P0001', message: 'You still have an outstanding balance. Settle up before leaving' }))
+      .toBe('You still have an outstanding balance. Pay what is owed outside the app and have the person receiving it confirm it in FlatMate before leaving.')
+    expect(friendlyApiError({ code: 'P0001', message: 'This member has an outstanding balance and must settle up first' })).toMatch(/^This member has an outstanding balance\. Pay what is owed/)
+    expect(friendlyApiError({ code: 'P0001', message: 'You still have an outstanding balance in "Flat 1". Settle up before deleting your account' })).toMatch(/in "Flat 1"\. Pay what is owed.*before deleting your account\.$/)
+    expect(friendlyApiError({ code: 'P0001', message: 'Amount is more than the outstanding balance' })).toBe('Amount is more than the outstanding balance')
+  })
+})

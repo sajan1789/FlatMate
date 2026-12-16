@@ -10,13 +10,13 @@ export default function ReverseModal({ settlement, nameOf, onClose, onConfirm, s
   const [reason, setReason] = useState('')
   const key = useRef(crypto.randomUUID())
   return (
-    <Modal open onClose={onClose} title="Reverse this payment?"
+    <Modal open onClose={onClose} title="Undo this confirmation?"
       description={`${nameOf(settlement.paidBy)} → ${nameOf(settlement.paidTo)} · ${formatINR(settlement.amountPaise)}`}>
       <div className="space-y-4">
         {error && <Alert variant="error">{error}</Alert>}
         <p className="text-sm text-slate-600">
-          This adds an opposite entry that cancels the payment, so the {formatINR(settlement.amountPaise)} counts as unpaid again.
-          The original stays in the history and can’t be removed. A payment can be reversed only once.
+          Use this if the money didn’t actually arrive, or the amount was wrong. The {formatINR(settlement.amountPaise)} counts as unpaid again
+          from today; the original confirmation stays in the history. It can be undone only once. (A wrong amount? Undo it, then confirm the right one.)
         </p>
         <div>
           <label htmlFor="reverse-reason" className="mb-1.5 block text-sm font-medium text-slate-700">Reason (optional)</label>
@@ -25,7 +25,7 @@ export default function ReverseModal({ settlement, nameOf, onClose, onConfirm, s
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
-          <Button variant="danger" loading={submitting} onClick={() => onConfirm({ settlementId: settlement.id, reason, idempotencyKey: key.current })}>Reverse payment</Button>
+          <Button variant="danger" loading={submitting} onClick={() => onConfirm({ settlementId: settlement.id, reason, idempotencyKey: key.current })}>Undo confirmation</Button>
         </div>
       </div>
     </Modal>

@@ -50,3 +50,10 @@ First load is about 180 kB gzipped (React, Supabase, TanStack Query, app shell);
 ## Service worker (installable app)
 
 `dist/sw.js` caches the app's own static files only. It ignores every non-GET request and every cross-origin request (Supabase, Cloudflare), so authentication tokens, API responses, receipts and financial data are never written to Cache Storage. This is checked by the browser test `pwa.mjs` (cache entries are all same-origin build files, none from Supabase). `sw.js` and the manifest are served with `Cache-Control: no-cache` so a fixed worker is picked up immediately. React Query's cache lives in memory only and is cleared on sign-out.
+
+## Monthly cycles and payment confirmation (migration 012)
+
+- **Only the receiver confirms a payment.** A database trigger on `settlements` requires `created_by = paid_to` for new payments, and for an undo (reversal) the original receiver or a flat admin. So a debtor cannot reduce their own debt through the API, even though `record_settlement` accepts either party.
+- **Closed cycles are locked by triggers** on `expenses` (insert/update, including soft delete) and `settlements` (insert): nothing dated before the earliest open date (the current cycle's 8th, or the previous cycle's 8th until the 10th) can be written, and payments can't be dated in the future. Hard deletes (only the maintenance clean-up does them) are not affected.
+- **"Today" is the India date on the server.** For tests and the SQL editor it can be pinned (`set flatmate.today`) and the lock switched off (`set flatmate.lock = 'off'`), but only when the connection is not the API's `authenticator` login, so app users can never change either. A database test verifies this.
+- `flat_pair_balances_at(flat, date)` is a member-only read; `_pair_balances` now wraps the same date-aware query, so there is still exactly one balance calculation. No RLS policy or table grant changed.

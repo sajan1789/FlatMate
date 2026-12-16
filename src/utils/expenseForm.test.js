@@ -184,3 +184,13 @@ describe('dates and categories', () => {
     expect(categoryLabel('unknown')).toBe('Other')
   })
 })
+
+describe('closed monthly cycles', () => {
+  it('refuses a date before the earliest open date, when one is given', async () => {
+    const { emptyForm: make, validateExpenseForm: check } = await import('./expenseForm')
+    const form = { ...make({ memberIds: ['a', 'b'], meId: 'a', today: '2026-03-15' }), title: 'x', amount: '10', date: '2026-03-07' }
+    expect(check(form, { memberIds: ['a', 'b'], earliestDate: '2026-03-08' }).date).toMatch(/closed monthly cycle/)
+    expect(check({ ...form, date: '2026-03-08' }, { memberIds: ['a', 'b'], earliestDate: '2026-03-08' }).date).toBeUndefined()
+    expect(check(form, { memberIds: ['a', 'b'] }).date).toBeUndefined() // no lock information: no extra rule
+  })
+})

@@ -37,3 +37,20 @@ export function StatsSkeleton({ count = 5 }) {
     </div>
   )
 }
+
+/** Placeholder shaped like the Dashboard: balance card, two stats, balances. */
+export function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading dashboard" className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+      <div className="h-48 animate-pulse rounded-[var(--radius-card)] bg-brand-100/70 lg:col-span-2" aria-hidden />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-1" aria-hidden>
+        {[0, 1].map((i) => (
+          <div key={i} className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card sm:p-5">
+            <Skeleton className="h-3.5 w-1/2" /><Skeleton className="mt-3 h-7 w-2/3" /><Skeleton className="mt-2 h-3 w-3/4" />
+          </div>
+        ))}
+      </div>
+      <div className="lg:col-span-3"><CardSkeleton rows={2} /></div>
+    </div>
+  )
+}

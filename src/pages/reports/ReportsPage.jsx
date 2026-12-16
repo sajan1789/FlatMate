@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CloudOff, Download, Hash, Receipt, UserRound, Wallet } from 'lucide-react'
 import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
@@ -24,6 +25,7 @@ import { formatDay } from '../../utils/format'
 import { formatINR } from '../../utils/money'
 import { personName } from '../../utils/people'
 import { presetRange, validateRange } from '../../utils/reportRange'
+import { cycleFor, previousCycle } from '../../utils/cycle'
 
 function downloadCsv(filename, csv) {
   // BOM so Excel reads rupee-less UTF-8 names correctly.
@@ -39,14 +41,19 @@ export default function ReportsPage() {
   const { user } = useAuth()
   const { activeFlat, activeFlatId } = useFlat()
   const today = todayISO()
-  const [preset, setPreset] = useState('this-month')
+  const [preset, setPreset] = useState('this-cycle')
   const [custom, setCustom] = useState(() => presetRange('this-month', today))
   const [category, setCategory] = useState('')
   const [paidBy, setPaidBy] = useState('')
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
 
-  const range = preset === 'custom' ? custom : presetRange(preset, today)
+  // Monthly cycles (8th–7th) come from utils/cycle; calendar presets from utils/reportRange.
+  const thisCycle = cycleFor(today)
+  const range = preset === 'custom' ? custom
+    : preset === 'this-cycle' ? { from: thisCycle.start, to: thisCycle.end }
+      : preset === 'last-cycle' ? (({ start, end }) => ({ from: start, to: end }))(previousCycle(thisCycle))
+        : presetRange(preset, today)
   const rangeError = preset === 'custom' ? validateRange(custom) : null
   const members = useMembers(activeFlatId).data ?? []
   const directory = usePeople(activeFlatId).data ?? {}
@@ -69,7 +76,7 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHeader title="Reports" description={`${activeFlat?.name ?? 'Your flat'}: where the money went, for any period.`}
+      <PageHeader title="Reports" description={<>{activeFlat?.name ?? 'Your flat'}: where the money went, for any period. <Link to="/history" className="-my-2 inline-block py-2.5 font-medium text-brand-700 hover:underline">Monthly history</Link></>}
         action={<Button variant="secondary" icon={Download} onClick={exportCsv} loading={exporting} disabled={Boolean(rangeError) || !r || r.expenseCount === 0}>Export CSV</Button>} />
       <ReportFilters preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} category={category} onCategory={setCategory}
         paidBy={paidBy} onPaidBy={setPaidBy} members={members} meId={user.id} rangeError={rangeError} />

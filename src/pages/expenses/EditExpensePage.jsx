@@ -15,7 +15,8 @@ import { useFlat } from '../../hooks/useFlat'
 import { useMembers, usePeople } from '../../hooks/useFlats'
 import { discardReceipt, uploadReceipt } from '../../services/receiptService'
 import { friendlyApiError } from '../../utils/apiErrors'
-import { formFromExpense } from '../../utils/expenseForm'
+import { formFromExpense, todayISO } from '../../utils/expenseForm'
+import { isLockedDate } from '../../utils/cycle'
 import { canChangeExpense, involvesFormerMember } from '../../utils/people'
 
 export default function EditExpensePage() {
@@ -39,7 +40,8 @@ export default function EditExpensePage() {
   }
   const blocked = !canChangeExpense(e, user.id, isAdmin)
     ? 'Only the person who added this expense, or a flat admin, can change it.'
-    : involvesFormerMember(e, people.data ?? {}) ? 'Someone in this expense has left the flat, so it is kept as a read-only record.' : null
+    : involvesFormerMember(e, people.data ?? {}) ? 'Someone in this expense has left the flat, so it is kept as a read-only record.'
+      : isLockedDate(e.expenseDate, todayISO()) ? 'This expense belongs to a closed monthly cycle, so it can no longer be changed. Past cycles stay exactly as they were.' : null
   if (blocked) {
     return <>{header}<Card><EmptyState icon={Lock} title="This expense can’t be edited" description={blocked} action={<Link to="/activity"><Button>Back to activity</Button></Link>} /></Card></>
   }

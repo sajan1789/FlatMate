@@ -20,7 +20,8 @@ export default function AppLayout() {
         <div className={cn(focus && 'max-sm:hidden')}><Topbar /></div>
         <main className={cn(
           'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 lg:pb-10',
-          focus ? 'pb-28 pt-0 sm:py-6' : 'py-5 pb-32 sm:py-6',
+          // bottom room for the floating bottom bar (phones/tablets) or the form's Save bar (phones)
+          focus ? 'pb-28 pt-0 sm:pb-32 sm:pt-6' : 'pb-32 pt-5 sm:pt-6',
         )}>
           <Outlet />
         </main>

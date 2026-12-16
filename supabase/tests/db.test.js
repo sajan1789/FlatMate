@@ -104,6 +104,8 @@ beforeAll(async () => {
       id, `${name.toLowerCase()}@example.com`, JSON.stringify({ full_name: name }),
     ])
   }
+  // Existing tests use fixed past dates; the monthly-cycle lock (012) is tested separately with it on.
+  await db.exec("set flatmate.lock = 'off'")
 })
 afterAll(async () => db.close())
 
@@ -412,7 +414,7 @@ describe('settlements', () => {
 
   it('partial then full settlement clears the debt', async () => {
     const flat = await owing()
-    await rpc(B, 'record_settlement', settle(flat))
+    await rpc(A, 'record_settlement', settle(flat))
     expect(await balances(A, flat)).toEqual({ A: 35000, B: -35000, C: 0 })
     await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 35000, p_method: 'cash' })) // receiver may record too
     expect(await balances(A, flat)).toEqual({ A: 0, B: 0, C: 0 })
@@ -421,12 +423,12 @@ describe('settlements', () => {
 
   it('is validated against what is actually outstanding', async () => {
     const flat = await owing()
-    await expect(rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 60001 }))).rejects.toThrow(/more than the outstanding/)
+    await expect(rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 60001 }))).rejects.toThrow(/more than the outstanding/)
     await expect(rpc(A, 'record_settlement', settle(flat, { p_paid_by: A, p_paid_to: B }))).rejects.toThrow(/Nothing is owed/)
     await expect(rpc(C, 'record_settlement', settle(flat, { p_paid_by: C, p_paid_to: A }))).rejects.toThrow(/Nothing is owed/)
-    await expect(rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 0 }))).rejects.toThrow()
+    await expect(rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 0 }))).rejects.toThrow()
     await expect(rpc(B, 'record_settlement', settle(flat, { p_paid_to: B }))).rejects.toThrow(/yourself/)
-    await expect(rpc(B, 'record_settlement', settle(flat, { p_method: 'bitcoin' }))).rejects.toThrow(/method/)
+    await expect(rpc(A, 'record_settlement', settle(flat, { p_method: 'bitcoin' }))).rejects.toThrow(/method/)
   })
 
   it('cannot record payments between two other people, or for outsiders', async () => {
@@ -438,23 +440,23 @@ describe('settlements', () => {
   it('cannot be processed twice (idempotency) and cannot over-settle by repetition', async () => {
     const flat = await owing()
     const args = settle(flat, { p_amount_paise: 60000 })
-    const id = scalar(await rpc(B, 'record_settlement', args))
-    expect(scalar(await rpc(B, 'record_settlement', args))).toBe(id)
+    const id = scalar(await rpc(A, 'record_settlement', args))
+    expect(scalar(await rpc(A, 'record_settlement', args))).toBe(id)
     expect((await query(B, 'select count(*)::int as n from public.settlements where flat_id = $1', [flat]))[0].n).toBe(1)
-    await expect(rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 100 }))).rejects.toThrow(/Nothing is owed/)
+    await expect(rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 100 }))).rejects.toThrow(/Nothing is owed/)
   })
 
   it('settlements cannot be edited or deleted by clients', async () => {
     const flat = await owing()
-    const id = scalar(await rpc(B, 'record_settlement', settle(flat)))
+    const id = scalar(await rpc(A, 'record_settlement', settle(flat)))
     await expect(query(B, 'delete from public.settlements where id = $1', [id])).rejects.toThrow(/permission denied/)
     await expect(query(B, 'update public.settlements set amount_paise = 1 where id = $1', [id])).rejects.toThrow(/permission denied/)
   })
 
   it('payment history is visible to members only, newest first', async () => {
     const flat = await owing()
-    await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 10000, p_settled_on: '2026-03-01' }))
-    await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 20000, p_settled_on: '2026-03-04' }))
+    await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 10000, p_settled_on: '2026-03-01' }))
+    await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 20000, p_settled_on: '2026-03-04' }))
     const rows = await query(C, 'select amount_paise::int as a from public.settlements where flat_id = $1 order by settled_on desc', [flat])
     expect(rows.map((r) => r.a)).toEqual([20000, 10000]) // C is a member who was not part of the payments
     expect(await query(E, 'select id from public.settlements where flat_id = $1', [flat])).toHaveLength(0)
@@ -476,7 +478,7 @@ describe('settlements', () => {
 
     it('reversing a payment that cleared the debt restores it, and keeps both rows', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 60000 }))) // recorded by mistake
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 60000 }))) // recorded by mistake
       expect(await sBalances(flat)).toEqual({ A: 0, B: 0, C: 0 })
       const rev = scalar(await rpc(A, 'reverse_settlement', reverse(id, { p_reason: 'Not actually paid' })))
       expect(await sBalances(flat)).toEqual({ A: 60000, B: -60000, C: 0 })
@@ -489,39 +491,39 @@ describe('settlements', () => {
 
     it('reversing a partial payment restores exactly that amount', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 25000 })))
-      await rpc(B, 'reverse_settlement', reverse(id))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 25000 })))
+      await rpc(A, 'reverse_settlement', reverse(id))
       expect(await sBalances(flat)).toEqual({ A: 60000, B: -60000, C: 0 })
     })
 
     it('can be done once only, and a reversal cannot itself be reversed', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat)))
-      const rev = scalar(await rpc(B, 'reverse_settlement', reverse(id)))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat)))
+      const rev = scalar(await rpc(A, 'reverse_settlement', reverse(id)))
       await expect(rpc(A, 'reverse_settlement', reverse(id))).rejects.toThrow(/already been reversed/)
       await expect(rpc(A, 'reverse_settlement', reverse(rev))).rejects.toThrow(/cannot be reversed/)
       // after reversing, a corrected payment can be recorded normally
-      await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 60000 }))
+      await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 60000 }))
       expect(await sBalances(flat)).toEqual({ A: 0, B: 0, C: 0 })
     })
 
     it('is idempotent per request key, and a key cannot be reused for another payment', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat)))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat)))
       const args = reverse(id)
-      const first = scalar(await rpc(B, 'reverse_settlement', args))
-      expect(scalar(await rpc(B, 'reverse_settlement', args))).toBe(first)
+      const first = scalar(await rpc(A, 'reverse_settlement', args))
+      expect(scalar(await rpc(A, 'reverse_settlement', args))).toBe(first)
       expect((await query(A, 'select count(*)::int as n from public.settlements where reverses_id = $1', [id]))[0].n).toBe(1)
-      const id2 = scalar(await rpc(B, 'record_settlement', settle(flat)))
-      await expect(rpc(B, 'reverse_settlement', reverse(id2, { p_idempotency_key: args.p_idempotency_key }))).rejects.toThrow(/Duplicate request key/)
+      const id2 = scalar(await rpc(A, 'record_settlement', settle(flat)))
+      await expect(rpc(A, 'reverse_settlement', reverse(id2, { p_idempotency_key: args.p_idempotency_key }))).rejects.toThrow(/Duplicate request key/)
     })
 
     it('payer, receiver and admins may reverse; other members and outsiders may not', async () => {
       const flat = await owing()
-      const mk = async () => scalar(await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 1000 })))
+      const mk = async () => scalar(await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 1000 })))
       await expect(rpc(C, 'reverse_settlement', reverse(await mk()))).rejects.toThrow(/payer, the receiver or a flat admin/)
       await expect(rpc(E, 'reverse_settlement', reverse(await mk()))).rejects.toThrow(/not a member/)
-      await rpc(B, 'reverse_settlement', reverse(await mk())) // payer
+      await expect(rpc(B, 'reverse_settlement', reverse(await mk()))).rejects.toThrow(/Only the person who received this payment/) // payer (012)
       await rpc(A, 'reverse_settlement', reverse(await mk())) // receiver (also admin)
       await rpc(A, 'set_member_role', { p_flat: flat, p_user: C, p_role: 'admin' })
       await rpc(C, 'reverse_settlement', reverse(await mk())) // admin who is neither party
@@ -530,7 +532,7 @@ describe('settlements', () => {
     it('is blocked once either person has left the flat; records stay intact', async () => {
       const { flat } = await newFlat(A, [B])
       await rpc(A, 'create_expense', expenseArgs(flat))
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat, { p_amount_paise: 60000 })))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat, { p_amount_paise: 60000 })))
       await rpc(B, 'leave_flat', { p_flat: flat })
       await expect(rpc(A, 'reverse_settlement', reverse(id))).rejects.toThrow(/current members/)
       expect((await query(A, 'select id from public.settlements where flat_id = $1', [flat]))).toHaveLength(1)
@@ -538,21 +540,21 @@ describe('settlements', () => {
 
     it('is audit-logged and cannot be forged or altered by clients', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat)))
-      const rev = scalar(await rpc(B, 'reverse_settlement', reverse(id, { p_reason: 'oops' })))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat)))
+      const rev = scalar(await rpc(A, 'reverse_settlement', reverse(id, { p_reason: 'oops' })))
       const logs = await query(A, "select actor_id, after_data from public.activity_logs where flat_id = $1 and action = 'settlement.reversed'", [flat])
       expect(logs).toHaveLength(1)
-      expect(logs[0].actor_id).toBe(B)
+      expect(logs[0].actor_id).toBe(A) // the receiver undid it (012: only the receiver or an admin can)
       expect(logs[0].after_data).toMatchObject({ reversal_id: rev, reason: 'oops' })
       await expect(query(B, 'insert into public.settlements (flat_id, reverses_id) values ($1, $2)', [flat, id])).rejects.toThrow(/permission denied/)
       await expect(query(B, 'update public.settlements set reverses_id = null where id = $1', [rev])).rejects.toThrow(/permission denied/)
       await expect(query(B, 'delete from public.settlements where id = $1', [rev])).rejects.toThrow(/permission denied/)
-      await expect(rpc(B, 'reverse_settlement', reverse(id, { p_settlement_id: '00000000-0000-4000-8000-0000000000ff' }))).rejects.toThrow(/not found/)
+      await expect(rpc(A, 'reverse_settlement', reverse(id, { p_settlement_id: '00000000-0000-4000-8000-0000000000ff' }))).rejects.toThrow(/not found/)
     })
 
     it('the database itself refuses a reversal row that does not mirror its original', async () => {
       const flat = await owing()
-      const id = scalar(await rpc(B, 'record_settlement', settle(flat)))
+      const id = scalar(await rpc(A, 'record_settlement', settle(flat)))
       await expect(db.query(`insert into public.settlements (flat_id, paid_by, paid_to, amount_paise, method, settled_on, created_by, idempotency_key, reverses_id)
         values ($1, $2, $3, 1, 'cash', '2026-03-05', $2, $4, $5)`, [flat, A, B, key(), id])).rejects.toThrow(/mirror/)
     })
@@ -573,7 +575,7 @@ describe('membership rules', () => {
     await expect(rpc(A, 'remove_member', { p_flat: flat, p_user: B })).rejects.toThrow(/outstanding balance/)
     await expect(rpc(A, 'leave_flat', { p_flat: flat })).rejects.toThrow(/outstanding balance/)
 
-    await rpc(B, 'record_settlement', {
+    await rpc(A, 'record_settlement', {
       p_flat_id: flat, p_paid_by: B, p_paid_to: A, p_amount_paise: 60000, p_method: 'cash',
       p_settled_on: '2026-03-05', p_idempotency_key: key(),
     })
@@ -785,7 +787,7 @@ describe('randomised ledger: database matches the JavaScript model', () => {
       const pairs = await rpc(A, 'flat_pair_balances', { p_flat: flat })
       if (pairs.length === 0) break
       const pr = pairs[rand(pairs.length)]
-      await rpc(pr.debtor, 'record_settlement', {
+      await rpc(pr.creditor, 'record_settlement', { // the receiver confirms (012)
         p_flat_id: flat, p_paid_by: pr.debtor, p_paid_to: pr.creditor,
         p_amount_paise: 1 + rand(num(pr.amount_paise)), p_method: 'upi', p_settled_on: '2026-03-10', p_idempotency_key: key(),
       })
@@ -878,7 +880,7 @@ describe('delete_my_account (010)', () => {
     p_flat_id: flat, p_title: title, p_amount_paise: amount, p_category: 'groceries', p_paid_by: payer, p_split_type: 'equal',
     p_participants: parts(...ids), p_expense_date: '2026-03-01', p_idempotency_key: key(),
   })
-  const pay = (flat, from, to, amt) => rpc(from, 'record_settlement', { p_flat_id: flat, p_paid_by: from, p_paid_to: to, p_amount_paise: amt, p_method: 'cash', p_settled_on: '2026-03-05', p_idempotency_key: key() })
+  const pay = (flat, from, to, amt) => rpc(to, 'record_settlement', { p_flat_id: flat, p_paid_by: from, p_paid_to: to, p_amount_paise: amt, p_method: 'cash', p_settled_on: '2026-03-05', p_idempotency_key: key() })
   const snapshot = async (viewer, flat) => JSON.stringify(await query(viewer, `select e.id, e.title, e.amount_paise::text, e.paid_by, e.deleted_at,
       (select json_agg(json_build_object('u', s.user_id, 'p', s.share_paise::text) order by s.user_id) from public.expense_shares s where s.expense_id = e.id) as shares
       from public.expenses e where e.flat_id = $1 order by e.title`, [flat]))
@@ -971,6 +973,169 @@ describe('delete_my_account (010)', () => {
   })
 })
 
+describe('monthly cycles, carry-forward and closed-cycle lock (012)', () => {
+  let next = 500
+  const person = async (name) => {
+    const id = uid(++next)
+    await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [id, `${name.toLowerCase()}${next}@example.com`, JSON.stringify({ full_name: name })])
+    return id
+  }
+  const spend = (flat, payer, ids, amount, date) => rpc(payer, 'create_expense', {
+    p_flat_id: flat, p_title: `Spend ${date}`, p_amount_paise: amount, p_category: 'groceries', p_paid_by: payer, p_split_type: 'equal',
+    p_participants: parts(...ids), p_expense_date: date, p_idempotency_key: key(),
+  })
+  const pay = (flat, from, to, amount, date, by = to) => rpc(by, 'record_settlement', {
+    p_flat_id: flat, p_paid_by: from, p_paid_to: to, p_amount_paise: amount, p_method: 'upi', p_settled_on: date, p_idempotency_key: key(),
+  })
+  // { "debtor>creditor": paise } for easy comparison
+  const pairsAt = async (viewer, flat, date) => Object.fromEntries((await rpc(viewer, 'flat_pair_balances_at', { p_flat: flat, p_as_of: date })).map((r) => [`${r.debtor}>${r.creditor}`, num(r.amount_paise)]))
+  const pairsNow = async (viewer, flat) => Object.fromEntries((await rpc(viewer, 'flat_pair_balances', { p_flat: flat })).map((r) => [`${r.debtor}>${r.creditor}`, num(r.amount_paise)]))
+  const memberSum = async (viewer, flat) => (await rpc(viewer, 'flat_member_balances', { p_flat: flat })).reduce((sum, r) => sum + num(r.balance_paise), 0)
+  const lock = async (today) => db.exec(`set flatmate.lock = 'on'; set flatmate.today = '${today}'`)
+  const unlock = async () => db.exec("set flatmate.lock = 'off'; set flatmate.today = ''")
+
+  it('cycles run from the 8th to the 7th (including the year change)', async () => {
+    const cases = [['2026-01-07', '2025-12-08'], ['2026-01-08', '2026-01-08'], ['2026-02-07', '2026-01-08'], ['2026-02-08', '2026-02-08'],
+      ['2026-03-31', '2026-03-08'], ['2026-12-31', '2026-12-08'], ['2026-01-01', '2025-12-08'], ['2024-03-07', '2024-02-08']]
+    for (const [day, start] of cases) {
+      const got = (await db.query('select public._cycle_start($1::date)::text as s', [day])).rows[0].s
+      expect(`${day} -> ${got}`).toBe(`${day} -> ${start}`)
+    }
+  })
+
+  it('the spec example: partial payment, carry-forward, more payments, fully paid, history unchanged', async () => {
+    const [me, rahul, amit] = [await person('Me'), await person('Rahul'), await person('Amit')]
+    const { flat } = await newFlat(me, [rahul, amit])
+    // Cycle 1 (8 Jan – 7 Feb): I owe Rahul 2,000 · Rahul owes Amit 1,000 · Amit owes me 1,000
+    await spend(flat, rahul, [me, rahul], 400000, '2026-01-10')
+    await spend(flat, amit, [rahul, amit], 200000, '2026-01-15')
+    await spend(flat, me, [me, amit], 200000, '2026-01-20')
+    expect(await pairsNow(me, flat)).toEqual({ [`${me}>${rahul}`]: 200000, [`${rahul}>${amit}`]: 100000, [`${amit}>${me}`]: 100000 })
+
+    // I pay Rahul 1,000 on 3 Feb (confirmed by Rahul): 1,000 remains
+    await pay(flat, me, rahul, 100000, '2026-02-03')
+    const closing1 = await pairsAt(me, flat, '2026-02-07')
+    expect(closing1).toEqual({ [`${me}>${rahul}`]: 100000, [`${rahul}>${amit}`]: 100000, [`${amit}>${me}`]: 100000 })
+
+    // Cycle 2 (8 Feb – 7 Mar): the unpaid 1,000 carries forward; a new expense adds to it, it does not replace it
+    expect(await pairsAt(me, flat, '2026-02-07')).toEqual(closing1) // opening of cycle 2 = closing of cycle 1
+    await spend(flat, rahul, [me, rahul], 60000, '2026-02-15') // I owe Rahul another 300
+    expect((await pairsNow(me, flat))[`${me}>${rahul}`]).toBe(130000)
+
+    // Payments on any date, several of them, partial then full
+    await pay(flat, me, rahul, 50000, '2026-02-20')
+    expect((await pairsNow(me, flat))[`${me}>${rahul}`]).toBe(80000)
+    await expect(pay(flat, me, rahul, 80001, '2026-02-21')).rejects.toThrow(/more than the outstanding/)
+    await pay(flat, me, rahul, 80000, '2026-02-25')
+    expect((await pairsNow(me, flat))[`${me}>${rahul}`]).toBeUndefined() // fully paid: the pair disappears (zero)
+    expect(await pairsNow(me, flat)).toEqual({ [`${rahul}>${amit}`]: 100000, [`${amit}>${me}`]: 100000 }) // others untouched
+
+    // History: cycle 1's closing balances are exactly as before; member balances always sum to zero
+    expect(await pairsAt(me, flat, '2026-02-07')).toEqual(closing1)
+    expect(await memberSum(me, flat)).toBe(0)
+    // ...and "as of" any day equals "now" once nothing later exists
+    expect(await pairsAt(me, flat, '2099-12-31')).toEqual(await pairsNow(me, flat))
+  })
+
+  it('balances as of a date: members only, a date is required', async () => {
+    const [x, y] = [await person('X'), await person('Y')]
+    const { flat } = await newFlat(x, [y])
+    await spend(flat, x, [x, y], 10000, '2026-01-10')
+    expect(await pairsAt(y, flat, '2026-01-09')).toEqual({}) // before the expense
+    expect(await pairsAt(y, flat, '2026-01-10')).toEqual({ [`${y}>${x}`]: 5000 })
+    await expect(pairsAt(E, flat, '2026-01-10')).rejects.toThrow()
+    await expect(rpc(x, 'flat_pair_balances_at', { p_flat: flat, p_as_of: null })).rejects.toThrow(/Choose a date/)
+  })
+
+  it('locks closed cycles: expenses (add, edit, delete) and payments', async () => {
+    const [x, y] = [await person('X'), await person('Y')]
+    const { flat } = await newFlat(x, [y])
+    const old = scalar(await spend(flat, x, [x, y], 10000, '2026-03-07')) // created while unlocked
+    try {
+      await lock('2026-03-15') // current cycle 8 Mar – 7 Apr, grace over
+      await expect(spend(flat, x, [x, y], 10000, '2026-03-07')).rejects.toThrow(/closed monthly cycle.*8 Mar 2026/)
+      expect(scalar(await spend(flat, x, [x, y], 10000, '2026-03-08'))).toBeTruthy()
+      await expect(rpc(x, 'update_expense', {
+        p_expense_id: old, p_title: 'Edited', p_amount_paise: 10000, p_category: 'groceries', p_paid_by: x, p_split_type: 'equal',
+        p_participants: parts(x, y), p_expense_date: '2026-03-10',
+      })).rejects.toThrow(/closed monthly cycle/)
+      await expect(rpc(x, 'delete_expense', { p_expense_id: old })).rejects.toThrow(/closed monthly cycle/)
+      // payments: not in a closed cycle, not in the future, fine on any open date
+      await expect(pay(flat, y, x, 1000, '2026-03-07')).rejects.toThrow(/closed monthly cycle/)
+      await expect(pay(flat, y, x, 1000, '2026-03-16')).rejects.toThrow(/future/)
+      expect(scalar(await pay(flat, y, x, 1000, '2026-03-12'))).toBeTruthy()
+      // a new expense can't be moved back into a closed cycle either
+      const fresh = scalar(await spend(flat, x, [x, y], 2000, '2026-03-09'))
+      await expect(rpc(x, 'update_expense', {
+        p_expense_id: fresh, p_title: 'Moved', p_amount_paise: 2000, p_category: 'groceries', p_paid_by: x, p_split_type: 'equal',
+        p_participants: parts(x, y), p_expense_date: '2026-03-01',
+      })).rejects.toThrow(/closed monthly cycle/)
+    } finally { await unlock() }
+  })
+
+  it('grace period: the previous cycle stays open until the 10th', async () => {
+    const [x, y] = [await person('X'), await person('Y')]
+    const { flat } = await newFlat(x, [y])
+    try {
+      for (const today of ['2026-03-08', '2026-03-09', '2026-03-10']) {
+        await lock(today)
+        expect(scalar(await spend(flat, x, [x, y], 1000, '2026-02-20'))).toBeTruthy()
+        await expect(spend(flat, x, [x, y], 1000, '2026-02-07')).rejects.toThrow(/8 Feb 2026/) // the cycle before is still locked
+      }
+      await lock('2026-03-11')
+      await expect(spend(flat, x, [x, y], 1000, '2026-02-20')).rejects.toThrow(/8 Mar 2026/)
+    } finally { await unlock() }
+  })
+
+  it('correcting a payment from a closed cycle is allowed and leaves that cycle unchanged', async () => {
+    const [x, y] = [await person('X'), await person('Y')]
+    const { flat } = await newFlat(x, [y])
+    await spend(flat, x, [x, y], 20000, '2026-01-10')
+    const paid = scalar(await pay(flat, y, x, 5000, '2026-01-20'))
+    const closing = await pairsAt(x, flat, '2026-02-07')
+    try {
+      await db.exec("set flatmate.lock = 'on'; set flatmate.today = ''") // the real date: January is long closed
+      await rpc(x, 'reverse_settlement', { p_settlement_id: paid, p_idempotency_key: key(), p_reason: 'Wrong amount' })
+    } finally { await unlock() }
+    expect(await pairsAt(x, flat, '2026-02-07')).toEqual(closing) // the closed cycle is unchanged
+    expect((await pairsNow(x, flat))[`${y}>${x}`]).toBe(10000) // the correction counts from today
+  })
+
+  it('only the receiver can confirm a payment; only the receiver or an admin can undo it', async () => {
+    const [x, y, z] = [await person('X'), await person('Y'), await person('Z')]
+    const { flat } = await newFlat(x, [y, z]) // x is the admin
+    await spend(flat, y, [x, y, z], 30000, '2026-01-10') // x and z each owe y 100
+    await expect(pay(flat, x, y, 5000, '2026-01-11', x)).rejects.toThrow(/Only the person who received the money/) // the payer can't
+    await expect(pay(flat, z, y, 5000, '2026-01-11', x)).rejects.toThrow(/only record payments you made or received/) // nor a bystander
+    const fromZ = scalar(await pay(flat, z, y, 5000, '2026-01-11', y)) // the receiver can
+    const fromX = scalar(await pay(flat, x, y, 4000, '2026-01-11', y))
+    await expect(rpc(z, 'reverse_settlement', { p_settlement_id: fromZ, p_idempotency_key: key() })).rejects.toThrow(/Only the person who received this payment/)
+    await rpc(y, 'reverse_settlement', { p_settlement_id: fromZ, p_idempotency_key: key() }) // the receiver can undo
+    await rpc(x, 'reverse_settlement', { p_settlement_id: fromX, p_idempotency_key: key() }) // an admin can too (here also the payer)
+    expect(await pairsNow(y, flat)).toEqual({ [`${x}>${y}`]: 10000, [`${z}>${y}`]: 10000 })
+    expect(await memberSum(y, flat)).toBe(0)
+  })
+
+  it('the "today" and lock switches only work outside the app (never for API requests)', async () => {
+    await db.exec(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'authenticator') then create role authenticator login; end if; end $$;
+      grant execute on function public._flat_today() to authenticator;
+      grant execute on function public._cycle_lock_active() to authenticator`)
+    try {
+      await db.exec("set flatmate.today = '2000-01-01'; set flatmate.lock = 'off'")
+      expect((await db.query('select public._flat_today()::text t, public._cycle_lock_active() l')).rows[0]).toEqual({ t: '2000-01-01', l: false })
+      await db.exec('set session authorization authenticator')
+      const real = (await db.query("select public._flat_today()::text t, public._cycle_lock_active() l, ((now() at time zone 'Asia/Kolkata')::date)::text r")).rows[0]
+      expect(real.l).toBe(true)
+      expect(real.t).toBe(real.r)
+    } finally {
+      await db.exec('set session authorization postgres') // PGlite ignores RESET SESSION AUTHORIZATION
+      await db.exec('revoke execute on function public._flat_today() from authenticator')
+      await db.exec('revoke execute on function public._cycle_lock_active() from authenticator')
+      await unlock()
+    }
+  })
+})
+
 describe('security audit (catalog checks)', () => {
   it('profile photo links must be https', async () => {
     for (const bad of ['javascript:alert(1)', 'http://x.example/a.png', 'data:image/png;base64,AAAA', 'https://x.example/a b.png']) {
@@ -1018,7 +1183,7 @@ describe('security audit (catalog checks)', () => {
     const rows = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows
     expect(rows.map((r) => r.proname)).toEqual([
       'compute_shares', 'create_expense', 'create_flat', 'create_invitation', 'delete_expense', 'delete_my_account', 'flat_dashboard',
-      'flat_member_balances', 'flat_pair_balances', 'flat_report', 'is_flat_admin', 'is_flat_member', 'join_flat_by_code', 'leave_flat',
+      'flat_member_balances', 'flat_pair_balances', 'flat_pair_balances_at', 'flat_report', 'is_flat_admin', 'is_flat_member', 'join_flat_by_code', 'leave_flat',
       'preview_invitation', 'receipt_flat_id', 'record_settlement', 'remove_member', 'rename_flat', 'reverse_settlement',
       'revoke_invitation', 'set_member_role', 'shares_flat_with', 'update_expense',
     ])

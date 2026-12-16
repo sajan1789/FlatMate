@@ -65,6 +65,12 @@ export async function listAllExpenses(params) {
   return out.slice(0, EXPORT_LIMIT)
 }
 
+/** Date of the flat's earliest expense (YYYY-MM-DD), or null. Used to know how far back the monthly history goes. */
+export async function firstExpenseDate(flatId) {
+  const rows = unwrap(await supabase.from('expenses').select('expense_date').eq('flat_id', flatId).order('expense_date', { ascending: true }).limit(1))
+  return rows[0]?.expense_date ?? null
+}
+
 export async function getExpense(id) {
   const row = unwrap(await supabase.from('expenses').select(EXPENSE_SELECT).eq('id', id).maybeSingle())
   return row ? mapExpense(row) : null

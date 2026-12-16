@@ -18,6 +18,8 @@ import ExpenseCard from './ExpenseCard'
 import ExpenseDetailModal from './ExpenseDetailModal'
 import ExpenseFilters from './ExpenseFilters'
 import { EMPTY_FILTERS } from './filters'
+import { isLockedDate } from '../../utils/cycle'
+import { todayISO } from '../../utils/expenseForm'
 
 /**
  * Filterable, paginated expense list with a detail dialog and delete.
@@ -46,6 +48,11 @@ export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, sh
   const filtered = Boolean(clean.search || clean.category || clean.paidBy || clean.from || clean.to)
 
   const closeDelete = () => { setToDelete(null); remove.reset() }
+
+  // Read-only when someone in it has left, or when it belongs to a closed monthly cycle (the database enforces both).
+  const lockReason = (expense) =>
+    involvesFormerMember(expense, people) ? 'Someone in this expense has left the flat, so it is kept as a read-only record.'
+      : isLockedDate(expense.expenseDate, todayISO()) ? 'This expense belongs to a closed monthly cycle, so it can no longer be changed.' : false
 
   return (
     <>
@@ -90,7 +97,7 @@ export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, sh
         meId={user.id}
         activeMembers={activeMembers}
         canChange={selected ? canChangeExpense(selected, user.id, isAdmin) : false}
-        locked={selected ? involvesFormerMember(selected, people) : false}
+        locked={selected ? lockReason(selected) : false}
         editPath={selected ? `/expenses/${selected.id}/edit` : '/'}
         onClose={() => setSelectedId(null)}
         onDelete={() => { setToDelete(selected); setSelectedId(null) }}

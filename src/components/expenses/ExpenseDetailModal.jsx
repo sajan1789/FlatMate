@@ -96,7 +96,7 @@ export default function ExpenseDetailModal({ expense, people, meId, activeMember
         )}
 
         {locked && (
-          <Alert variant="info"><span className="flex items-center gap-2"><Lock className="size-4 shrink-0" aria-hidden /> Someone in this expense has left the flat, so it is kept as a read-only record.</span></Alert>
+          <Alert variant="info"><span className="flex items-center gap-2"><Lock className="size-4 shrink-0" aria-hidden /> {typeof locked === 'string' ? locked : 'Someone in this expense has left the flat, so it is kept as a read-only record.'}</span></Alert>
         )}
       </div>
     </Modal>

@@ -13,6 +13,8 @@ export function addDays(date, n) {
 }
 
 export const PRESETS = [
+  { key: 'this-cycle', label: 'This cycle (8th–7th)' },
+  { key: 'last-cycle', label: 'Last cycle' },
   { key: 'this-month', label: 'This month' },
   { key: 'last-month', label: 'Last month' },
   { key: 'last-30', label: 'Last 30 days' },

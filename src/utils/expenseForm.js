@@ -101,7 +101,7 @@ export function previewShares(form) {
 }
 
 /** Field-level errors for submit. Empty object = valid. */
-export function validateExpenseForm(form, { memberIds }) {
+export function validateExpenseForm(form, { memberIds, earliestDate = null }) {
   const errors = {}
   const title = form.title.trim()
   if (!title) errors.title = 'Give the expense a title'
@@ -116,6 +116,7 @@ export function validateExpenseForm(form, { memberIds }) {
   if (!isCategory(form.category)) errors.category = 'Choose a category'
   if (!memberIds.includes(form.paidBy)) errors.paidBy = 'Choose who paid'
   if (!isValidISODate(form.date)) errors.date = 'Enter a valid date'
+  else if (earliestDate && form.date < earliestDate) errors.date = 'That date is in a closed monthly cycle. Choose a date in the current cycle.'
   if (form.notes.length > NOTES_MAX) errors.notes = `Notes must be ${NOTES_MAX} characters or fewer`
 
   if (form.participantIds.length === 0) errors.participants = 'Select at least one person who shares this expense'

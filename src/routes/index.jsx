@@ -61,6 +61,7 @@ export const router = createBrowserRouter([
                   { path: '/activity', lazy: page(() => import('../pages/expenses/ActivityPage')), handle: { title: 'Flat Activity' } },
                   { path: '/balances', lazy: page(() => import('../pages/balances/BalancesPage')), handle: { title: 'Balances' } },
                   { path: '/reports', lazy: page(() => import('../pages/reports/ReportsPage')), handle: { title: 'Reports' } },
+                  { path: '/history', lazy: page(() => import('../pages/history/HistoryPage')), handle: { title: 'Monthly history' } },
                   { path: '/flat', lazy: page(() => import('../pages/flats/FlatPage')), handle: { title: 'Flat & members' } },
                 ],
               },

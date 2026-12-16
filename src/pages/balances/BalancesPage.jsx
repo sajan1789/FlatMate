@@ -1,63 +1,65 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CloudOff, Scale } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, CalendarRange, CloudOff, Scale } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
 import Card, { CardHeader } from '../../components/common/Card'
 import EmptyState from '../../components/common/EmptyState'
 import PageHeader from '../../components/common/PageHeader'
 import { StatsSkeleton } from '../../components/common/Skeleton'
+import MyBalancesSummary from '../../components/balances/MyBalancesSummary'
+import { OtherPairs } from '../../components/balances/PairList'
 import ReverseModal from '../../components/balances/ReverseModal'
-import SettleModal from '../../components/balances/SettleModal'
-import { MyPairs, OtherPairs } from '../../components/balances/PairList'
 import SettlementHistory from '../../components/balances/SettlementHistory'
 import StatCard from '../../components/dashboard/StatCard'
 import { useAuth } from '../../hooks/useAuth'
 import { useFlat } from '../../hooks/useFlat'
 import { usePeople } from '../../hooks/useFlats'
-import { usePairBalances, useRecordSettlement, useReverseSettlement } from '../../hooks/useSettlements'
+import { usePairBalances, useReverseSettlement } from '../../hooks/useSettlements'
 import { friendlyApiError } from '../../utils/apiErrors'
+import { cycleFor } from '../../utils/cycle'
+import { todayISO } from '../../utils/expenseForm'
 import { formatINR } from '../../utils/money'
 import { mineTotals, partitionPairs } from '../../utils/settlement'
 
+/**
+ * Who owes whom, in detail. Balances are a running total across all cycles, so anything unpaid carries forward.
+ * There is no Settle Up: people pay outside the app and the receiver confirms it ("Received?").
+ */
 export default function BalancesPage() {
   const { user } = useAuth()
   const { activeFlatId, isAdmin } = useFlat()
   const pairsQuery = usePairBalances(activeFlatId)
   const people = usePeople(activeFlatId).data ?? {}
-  const record = useRecordSettlement()
   const reverse = useReverseSettlement()
-  const [settling, setSettling] = useState(null)
   const [reversing, setReversing] = useState(null)
   const [saved, setSaved] = useState(null)
+  const cycle = cycleFor(todayISO())
 
   const { mine, others } = partitionPairs(pairsQuery.data ?? [], user.id)
   const { owe, owed, net } = mineTotals(mine)
   const nameOf = (id) => (id === user.id ? 'You' : people[id]?.name ?? 'Former member')
 
-  const close = () => { setSettling(null); record.reset() }
   const closeReverse = () => { setReversing(null); reverse.reset() }
   const confirmReverse = ({ settlementId, reason, idempotencyKey }) =>
     reverse.mutate({ flatId: activeFlatId, settlementId, reason, idempotencyKey }, {
-      onSuccess: () => { setSaved(`Payment of ${formatINR(reversing.amountPaise)} reversed. It counts as unpaid again.`); closeReverse() },
-    })
-  const submit = ({ args, idempotencyKey }) =>
-    record.mutate({ flatId: activeFlatId, args, idempotencyKey }, {
-      onSuccess: () => {
-        setSaved(`Payment of ${formatINR(args.p_amount_paise)} ${settling.iOwe ? `to ${nameOf(settling.to)}` : `from ${nameOf(settling.from)}`} recorded.`)
-        close()
-      },
+      onSuccess: () => { setSaved(`The ${formatINR(reversing.amountPaise)} confirmation was undone. It counts as unpaid again.`); closeReverse() },
     })
 
   return (
     <>
-      <PageHeader title="Balances" description="Who owes whom in your flat, netted between each pair of people." />
+      <PageHeader title="Balances" description="Who owes whom, including anything unpaid from earlier cycles." />
+      <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 sm:-mt-3 sm:mb-6">
+        <CalendarRange className="size-4 text-brand-600" aria-hidden />Current cycle <strong className="font-semibold text-slate-900">{cycle.label}</strong>
+        <Link to="/history" className="-my-2 inline-block py-2.5 font-medium text-brand-700 hover:underline">Past cycles</Link>
+      </p>
       {saved && <Alert variant="success" className="mb-4">{saved}</Alert>}
       {pairsQuery.isLoading && <StatsSkeleton count={3} />}
       {pairsQuery.isError && (
         <Card><EmptyState icon={CloudOff} title="Couldn’t load balances" description={friendlyApiError(pairsQuery.error)} action={<Button onClick={() => pairsQuery.refetch()}>Retry</Button>} /></Card>
       )}
       {pairsQuery.isSuccess && (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatCard icon={ArrowUpRight} label="You owe" value={formatINR(owe)} tone={owe > 0 ? 'bad' : 'neutral'} />
             <StatCard icon={ArrowDownLeft} label="You are owed" value={formatINR(owed)} tone={owed > 0 ? 'good' : 'neutral'} />
@@ -65,22 +67,17 @@ export default function BalancesPage() {
               hint={net > 0 ? 'You are owed overall' : net < 0 ? 'You owe overall' : 'All settled'} />
           </div>
 
-          <Card className="overflow-hidden">
-            <CardHeader title="Your balances" description="Settle up in full or part. Each payment is recorded permanently." />
-            {mine.length === 0
-              ? <EmptyState icon={CheckCircle2} title="You’re all settled" description="Nobody owes you and you owe nobody." />
-              : <MyPairs pairs={mine} people={people} onSettle={setSettling} />}
-          </Card>
+          <MyBalancesSummary flatId={activeFlatId} variant="balances" />
 
           {others.length > 0 && (
             <Card className="overflow-hidden">
-              <CardHeader title="Between other flatmates" description="For your information; only they can settle these." />
+              <CardHeader title="Between other flatmates" description="For your information. They pay each other outside the app." />
               <OtherPairs pairs={others} people={people} />
             </Card>
           )}
 
           <Card className="overflow-hidden">
-            <CardHeader title="Payment history" description="Newest first. Payments can’t be edited or deleted, only reversed." />
+            <CardHeader title="Confirmed payments" description="Newest first. Each was confirmed by the person who received the money. A mistake can be undone by them (or a flat admin); the record stays." />
             <SettlementHistory flatId={activeFlatId} people={people} meId={user.id} isAdmin={isAdmin} onReverse={setReversing} />
           </Card>
         </div>
@@ -89,11 +86,6 @@ export default function BalancesPage() {
       {reversing && (
         <ReverseModal key={reversing.id} settlement={reversing} nameOf={nameOf} onClose={closeReverse} onConfirm={confirmReverse}
           submitting={reverse.isPending} error={reverse.isError ? friendlyApiError(reverse.error) : null} />
-      )}
-      {settling && (
-        <SettleModal key={`${settling.from}-${settling.to}`} pair={settling} nameOf={nameOf} payee={people[settling.to]}
-          onClose={close} onSubmit={submit} submitting={record.isPending}
-          serverError={record.isError ? friendlyApiError(record.error) : null} />
       )}
     </>
   )

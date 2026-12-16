@@ -29,6 +29,9 @@ export const useRecentExpenses = (flatId, limit = 5) =>
     enabled: Boolean(flatId),
   })
 
+export const useFirstExpenseDate = (flatId) =>
+  useQuery({ queryKey: [...expenseKeys.all(flatId), 'first-date'], queryFn: () => expenseService.firstExpenseDate(flatId), enabled: Boolean(flatId) })
+
 export const useExpense = (id) =>
   useQuery({ queryKey: expenseKeys.one(id), queryFn: () => expenseService.getExpense(id), enabled: Boolean(id) })
 
@@ -46,6 +49,8 @@ function useExpenseMutation(mutationFn) {
         queryClient.invalidateQueries({ queryKey: ['expenses'] }),
         queryClient.invalidateQueries({ queryKey: ['expense'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['pairs'] }), // who owes whom (now and as of past dates)
+        queryClient.invalidateQueries({ queryKey: ['report'] }), // cycle totals
         flatId ? queryClient.invalidateQueries({ queryKey: flatKeys.balances(flatId) }) : queryClient.invalidateQueries({ queryKey: ['balances'] }),
       ])
     },

@@ -7,7 +7,8 @@ import Card, { CardBody, CardHeader } from '../common/Card'
 import Input from '../common/Input'
 import { CATEGORIES } from '../../utils/categories'
 import { cn } from '../../utils/cn'
-import { changeSplitType, previewShares, toExpenseArgs, validateExpenseForm } from '../../utils/expenseForm'
+import { changeSplitType, previewShares, toExpenseArgs, todayISO, validateExpenseForm } from '../../utils/expenseForm'
+import { earliestOpenDate } from '../../utils/cycle'
 import { formatINR, tryRupeesToPaise } from '../../utils/money'
 import ParticipantSelector from './ParticipantSelector'
 import ReceiptField from './ReceiptField'
@@ -73,7 +74,9 @@ export default function ExpenseForm({ members, meId, initialForm, mode, submitti
 
   const preview = useMemo(() => previewShares(form), [form])
   // After the first submit attempt, errors update live as the user fixes them.
-  const errors = useMemo(() => (submitted ? validateExpenseForm(form, { memberIds }) : {}), [submitted, form, memberIds])
+  // Dates in closed monthly cycles can't be used (the database refuses them too).
+  const earliestDate = earliestOpenDate(todayISO())
+  const errors = useMemo(() => (submitted ? validateExpenseForm(form, { memberIds, earliestDate }) : {}), [submitted, form, memberIds, earliestDate])
   const totalPaise = tryRupeesToPaise(form.amount) ?? 0
   const payer = form.paidBy === meId ? 'you' : members.find((m) => m.userId === form.paidBy)?.name ?? 'a former member'
   // Problems with fields that are not on screen (should not happen, but must never be silent).
@@ -84,7 +87,7 @@ export default function ExpenseForm({ members, meId, initialForm, mode, submitti
   const submit = (event) => {
     event.preventDefault()
     setSubmitted(true)
-    if (Object.keys(validateExpenseForm(form, { memberIds })).length > 0) return
+    if (Object.keys(validateExpenseForm(form, { memberIds, earliestDate })).length > 0) return
     onSubmit(toExpenseArgs(form), receipt)
   }
 
@@ -131,7 +134,7 @@ export default function ExpenseForm({ members, meId, initialForm, mode, submitti
 
           <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 sm:gap-4 [&>*]:min-w-0">
             <Input labelClassName="max-sm:sr-only" label="Date" type="date"
-              value={form.date} onChange={set('date')} error={errors.date} />
+              value={form.date} onChange={set('date')} error={errors.date} min={earliestDate} />
             <ReceiptField value={receipt} onChange={setReceipt} existingPath={existingReceiptPath} disabled={submitting} />
           </div>
         </CardBody>

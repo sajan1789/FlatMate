@@ -21,6 +21,7 @@ Open **SQL Editor → New query**, paste each file's contents and click **Run**.
 | 9 | `migrations/009_receipt_cleanup.sql` | Lets users delete only their own unattached receipt uploads |
 | 10 | `migrations/010_delete_account.sql` | `delete_my_account()` — anonymises the person, keeps all financial history |
 | 11 | `migrations/011_function_lockdown.sql` | Security fix from the Phase 7 review: re-locks every function, grants back only the reviewed API; https-only profile photos |
+| 12 | `migrations/012_monthly_cycles.sql` | Monthly cycles (8th → 7th): `flat_pair_balances_at()` (balances as of a date, same calculation), closed cycles locked after a grace period to the 10th, and only the receiver can confirm (or undo) a payment. Changes no data |
 
 **Adding a migration later?** Every new function must finish with `revoke execute on function ... from public, anon;` and, if
 the browser should call it, `grant execute on function ... to authenticated;`. Postgres makes new functions callable by everyone
@@ -50,6 +51,7 @@ Each should finish with "Success. No rows returned". Do not re-run a migration t
 - **Custom SMTP** (Authentication → Emails → SMTP Settings): Supabase's built-in mailer only delivers to your own team
   members and is heavily rate-limited, so real users won't receive verification or reset emails without it.
 - Re-run `npm run smoke` only against a development project (it needs Confirm email OFF and creates test users).
+- **Since 012 the smoke test needs updating before it can pass:** it records payments as the payer and uses fixed 2026 dates, which the receiver-only rule and the closed-cycle lock now refuse. `npm run test:db` covers this logic in the meantime.
 
 ## 6. Tests
 `npm test` runs everything. The database tests (`supabase/tests/db.test.js`) execute these same

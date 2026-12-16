@@ -17,7 +17,7 @@ export default function SettlementHistory({ flatId, people, meId, isAdmin, onRev
   const reversed = reversedIds(rows)
   if (query.isLoading) return <Spinner label="Loading payments" />
   if (query.isError) return <EmptyState icon={CloudOff} title="Couldn’t load payments" description={friendlyApiError(query.error)} action={<Button onClick={() => query.refetch()}>Retry</Button>} />
-  if (rows.length === 0) return <EmptyState icon={HandCoins} title="No payments yet" description="Payments you record will appear here." />
+  if (rows.length === 0) return <EmptyState icon={HandCoins} title="No payments confirmed yet" description="When a flatmate pays you outside the app, tap “Received?” next to their name to confirm it." />
   return (
     <>
       <ul className="divide-y divide-slate-100">
@@ -31,18 +31,18 @@ export default function SettlementHistory({ flatId, people, meId, isAdmin, onRev
                   <span className={wasReversed ? 'text-slate-500 line-through' : undefined}>{personName(people, s.paidBy, meId)}</span>
                   <ArrowRight className="size-4 text-slate-400" aria-label="paid" />
                   <span className={wasReversed ? 'text-slate-500 line-through' : undefined}>{personName(people, s.paidTo, meId)}</span>
-                  {isReversal && <Badge tone="red">Reversal</Badge>}
-                  {wasReversed && <Badge tone="slate">Reversed</Badge>}
+                  {isReversal && <Badge tone="red">Undo</Badge>}
+                  {wasReversed && <Badge tone="slate">Undone</Badge>}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {formatDay(s.settledOn)} · {methodLabel(s.method)}
-                  {isReversal ? ' · cancels an earlier payment' : s.createdBy !== s.paidBy && ` · recorded by ${personName(people, s.createdBy, meId)}`}
+                  {isReversal ? ' · undoes an earlier confirmation' : s.createdBy === s.paidTo ? ` · confirmed by ${personName(people, s.createdBy, meId)}` : ` · recorded by ${personName(people, s.createdBy, meId)}`}
                   {isReversal && s.createdBy && ` · by ${personName(people, s.createdBy, meId)}`}
                 </p>
                 {s.notes && <p className="mt-0.5 truncate text-xs text-slate-500">“{s.notes}”</p>}
                 {canReverse(s, { meId, isAdmin, people, reversed }) && (
                   <button type="button" onClick={() => onReverse(s)} className="-ml-2 mt-1 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-700 sm:min-h-8">
-                    <Undo2 className="size-3.5" aria-hidden />Reverse
+                    <Undo2 className="size-3.5" aria-hidden />Undo
                   </button>
                 )}
               </div>

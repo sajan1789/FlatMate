@@ -7,6 +7,14 @@ export const settlementKeys = {
   list: (flatId) => ['settlements', flatId],
 }
 
+/** Pair balances as of the end of `asOf` (e.g. a cycle's opening or closing day). Shares the ['pairs', flatId] prefix, so it refreshes with them. */
+export const usePairBalancesAt = (flatId, asOf) =>
+  useQuery({ queryKey: [...settlementKeys.pairs(flatId), 'at', asOf], queryFn: () => settlementService.listPairBalancesAt(flatId, asOf), enabled: Boolean(flatId && asOf) })
+
+/** Payments dated within a cycle (or any range). Shares the ['settlements', flatId] prefix. */
+export const useSettlementsInRange = (flatId, from, to) =>
+  useQuery({ queryKey: [...settlementKeys.list(flatId), 'range', from, to], queryFn: () => settlementService.listSettlementsInRange({ flatId, from, to }), enabled: Boolean(flatId && from && to) })
+
 export const usePairBalances = (flatId) =>
   useQuery({ queryKey: settlementKeys.pairs(flatId), queryFn: () => settlementService.listPairBalances(flatId), enabled: Boolean(flatId) })
 

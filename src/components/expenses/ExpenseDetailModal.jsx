@@ -48,9 +48,10 @@ export default function ExpenseDetailModal({ expense, people, meId, activeMember
       description={`${categoryLabel(expense.category)} · ${formatDay(expense.expenseDate)}`}
       footer={
         <>
+          {/* When it can be changed, Edit is the main action (on phones it sits on top); otherwise Close is. */}
           {canChange && !locked && <Button variant="ghost" icon={Trash2} className="text-red-600 hover:bg-red-50" onClick={onDelete}>Delete</Button>}
-          {canChange && !locked && <Link to={editPath}><Button variant="secondary" icon={Pencil} className="w-full">Edit</Button></Link>}
-          <Button onClick={onClose}>Close</Button>
+          <Button variant={canChange && !locked ? 'secondary' : 'primary'} onClick={onClose}>Close</Button>
+          {canChange && !locked && <Link to={editPath}><Button icon={Pencil} className="w-full">Edit</Button></Link>}
         </>
       }
     >

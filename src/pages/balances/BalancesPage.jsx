@@ -11,7 +11,6 @@ import MyBalancesSummary from '../../components/balances/MyBalancesSummary'
 import { OtherPairs } from '../../components/balances/PairList'
 import ReverseModal from '../../components/balances/ReverseModal'
 import SettlementHistory from '../../components/balances/SettlementHistory'
-import StatCard from '../../components/dashboard/StatCard'
 import { useAuth } from '../../hooks/useAuth'
 import { useFlat } from '../../hooks/useFlat'
 import { usePeople } from '../../hooks/useFlats'
@@ -60,12 +59,20 @@ export default function BalancesPage() {
       )}
       {pairsQuery.isSuccess && (
         <div className="grid grid-cols-1 gap-4 sm:gap-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <StatCard icon={ArrowUpRight} label="You owe" value={formatINR(owe)} tone={owe > 0 ? 'bad' : 'neutral'} />
-            <StatCard icon={ArrowDownLeft} label="You are owed" value={formatINR(owed)} tone={owed > 0 ? 'good' : 'neutral'} />
-            <StatCard className="col-span-2 sm:col-span-1" icon={Scale} label="Net balance" value={`${net > 0 ? '+' : net < 0 ? '−' : ''}${formatINR(Math.abs(net))}`} tone={net > 0 ? 'good' : net < 0 ? 'bad' : 'neutral'}
-              hint={net > 0 ? 'You are owed overall' : net < 0 ? 'You owe overall' : 'All settled'} />
-          </div>
+          {/* One summary: the per-person detail (and these totals per group) follows right below. */}
+          <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 sm:p-5" data-testid="balance-summary">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-600"><Scale className="size-4 text-brand-600" aria-hidden />Net balance</p>
+              <p className={`mt-1 text-2xl font-semibold tabular-nums ${net > 0 ? 'text-emerald-700' : net < 0 ? 'text-red-700' : 'text-slate-900'}`}>
+                {`${net > 0 ? '+' : net < 0 ? '−' : ''}${formatINR(Math.abs(net))}`}
+              </p>
+              <p className="text-xs text-slate-500">{net > 0 ? 'You are owed overall' : net < 0 ? 'You owe overall' : 'All settled'}</p>
+            </div>
+            <dl className="flex gap-5 text-sm">
+              <div><dt className="flex items-center gap-1 text-slate-500"><ArrowUpRight className="size-3.5" aria-hidden />You owe</dt><dd className="font-semibold tabular-nums text-red-700">{formatINR(owe)}</dd></div>
+              <div><dt className="flex items-center gap-1 text-slate-500"><ArrowDownLeft className="size-3.5" aria-hidden />You are owed</dt><dd className="font-semibold tabular-nums text-emerald-700">{formatINR(owed)}</dd></div>
+            </dl>
+          </Card>
 
           <MyBalancesSummary flatId={activeFlatId} variant="balances" />
 
@@ -77,7 +84,7 @@ export default function BalancesPage() {
           )}
 
           <Card className="overflow-hidden">
-            <CardHeader title="Confirmed payments" description="Newest first. Each was confirmed by the person who received the money. A mistake can be undone by them (or a flat admin); the record stays." />
+            <CardHeader title="Confirmed payments" description="Newest first. Only the person who received a payment (or an admin) can undo it." />
             <SettlementHistory flatId={activeFlatId} people={people} meId={user.id} isAdmin={isAdmin} onReverse={setReversing} />
           </Card>
         </div>

@@ -134,12 +134,17 @@ export default function MyBalancesSummary({ flatId, variant = 'dashboard' }) {
           </p>
         )}
         {pair.iOwe ? (
-          person?.upiId && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 py-1 pl-3 pr-1 text-xs text-slate-600">
-              <span className="min-w-0 truncate">Pay by UPI: <span className="font-medium text-slate-800">{person.upiId}</span></span>
-              <CopyButton text={person.upiId} label="Copy UPI ID" />
-            </div>
-          )
+          <>
+            {person?.upiId && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 py-1 pl-3 pr-1 text-xs text-slate-600">
+                <span className="min-w-0 truncate">Pay by UPI: <span className="font-medium text-slate-800">{person.upiId}</span></span>
+                <CopyButton text={person.upiId} label="Copy UPI ID" />
+              </div>
+            )}
+            {person?.status === 'active' && (
+              <p className="mt-2 text-xs text-slate-500">After you pay, {firstName(name)} confirms it and this amount goes down.</p>
+            )}
+          </>
         ) : person?.status === 'active' ? (
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="text-xs text-slate-500">Got the money? Confirm it so the balance updates.</p>

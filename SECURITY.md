@@ -57,3 +57,11 @@ First load is about 180 kB gzipped (React, Supabase, TanStack Query, app shell);
 - **Closed cycles are locked by triggers** on `expenses` (insert/update, including soft delete) and `settlements` (insert): nothing dated before the earliest open date (the current cycle's 8th, or the previous cycle's 8th until the 10th) can be written, and payments can't be dated in the future. Hard deletes (only the maintenance clean-up does them) are not affected.
 - **"Today" is the India date on the server.** For tests and the SQL editor it can be pinned (`set flatmate.today`) and the lock switched off (`set flatmate.lock = 'off'`), but only when the connection is not the API's `authenticator` login, so app users can never change either. A database test verifies this.
 - `flat_pair_balances_at(flat, date)` is a member-only read; `_pair_balances` now wraps the same date-aware query, so there is still exactly one balance calculation. No RLS policy or table grant changed.
+
+## Google sign-in
+- OAuth with PKCE (`flowType: 'pkce'`); no tokens in the URL. The client secret is stored only in Supabase.
+- `prompt=select_account` so a shared phone never silently reuses someone else's Google session.
+- The post-login return path (`src/utils/returnPath.js`) accepts only same-app paths (no `//host`, `/\host`, schemes, or auth pages); unit-tested.
+- The button appears only when `/auth/v1/settings` reports Google enabled, so a half-configured provider never shows a broken button.
+- Google users still go through the same RLS and invites: signing in grants nothing until they are invited to a flat.
+

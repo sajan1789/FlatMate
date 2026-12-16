@@ -28,6 +28,33 @@ export async function signIn({ email, password, captchaToken }) {
 }
 
 /** Signs out this device only. Pass { everywhere: true } to revoke every session. */
+/**
+ * "Continue with Google". Leaves the app for Google's sign-in page; Google sends the person back to
+ * /auth/callback with a one-time ?code= that supabase-js exchanges for a session (PKCE, as for email links).
+ * A new Google user gets a profile automatically (handle_new_user reads the name Google provides).
+ */
+export async function signInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    // select_account: on a shared phone, always let the person pick which Google account to use.
+    options: { redirectTo: callbackUrl(), queryParams: { prompt: 'select_account' } },
+  })
+  if (error) throw error
+}
+
+/**
+ * Which sign-in methods the Supabase project has switched on (public endpoint, anon key only).
+ * Lets the Google button appear by itself once Google is enabled in the dashboard, and stay hidden before.
+ */
+export async function getAuthProviders() {
+  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
+    headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+  })
+  if (!response.ok) throw new Error(`Auth settings: ${response.status}`)
+  const settings = await response.json()
+  return { google: settings?.external?.google === true }
+}
+
 export async function signOut({ everywhere = false } = {}) {
   const { error } = await supabase.auth.signOut({ scope: everywhere ? 'global' : 'local' })
   if (error) throw error

@@ -47,6 +47,17 @@ Always integer **paise**. The database function `compute_shares` is the authorit
    minimum password length 8 (checklist in supabase/README.md section 5). Enable CAPTCHA (next section) and review the auth rate limits.
 5. Run the checklist in [SECURITY.md](SECURITY.md).
 
+## Sign in with Google (optional, free)
+
+The sign-in and sign-up pages show **Continue with Google** automatically once Google is switched on in Supabase (the app reads the project's public auth settings); before that the button stays hidden. No code or environment variable changes are needed.
+
+1. Google Cloud Console, **Google Auth Platform**: create a project, set up the consent screen (External, app name, support email), then create an **OAuth client ID** of type *Web application*.
+2. Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. Supabase, Authentication, Sign In / Providers, **Google**: enable it and paste the Client ID and Client Secret. The secret lives only in the Supabase dashboard, never in this repo or a `VITE_` variable.
+4. Publish the consent screen (Audience, *Publish app*), otherwise only listed test users can sign in. With only the basic email and profile scopes no Google review is needed.
+
+The flow uses PKCE like the email links: Google returns to `/auth/callback?code=…`, which is exchanged for a session. A new Google user gets a profile from the name Google provides; if the email already has a FlatMate account, Supabase links the two (both are verified emails). Invite links survive the trip (the return path is kept in sessionStorage and only same-app paths are accepted). People who joined with Google can optionally set a password in Settings.
+
 ## CAPTCHA (Cloudflare Turnstile)
 
 Supabase can require a CAPTCHA token on sign-up, sign-in, password reset and resend. The app already sends one when configured. **Order matters**, because once Supabase enforces CAPTCHA any client without a token is refused:

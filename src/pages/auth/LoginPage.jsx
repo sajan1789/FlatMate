@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Mail } from 'lucide-react'
+import GoogleSignIn from '../../components/auth/GoogleSignIn'
 import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -59,6 +60,7 @@ export default function LoginPage() {
   return (
     <>
       <AuthHeading title="Welcome back" subtitle="Sign in to your FlatMate account." />
+      <GoogleSignIn from={location.state?.from} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {sessionExpired && <Alert variant="warning" title="Your session expired">Please sign in again to continue.</Alert>}
         {notice && !login.isError && <Alert variant="success">{notice}</Alert>}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Mail, MailCheck, UserRound } from 'lucide-react'
+import GoogleSignIn from '../../components/auth/GoogleSignIn'
 import Alert from '../../components/common/Alert'
 import Button from '../../components/common/Button'
 import Input from '../../components/common/Input'
@@ -78,6 +79,7 @@ export default function RegisterPage() {
   return (
     <>
       <AuthHeading title="Create your account" subtitle="Start splitting expenses with your flatmates." />
+      <GoogleSignIn from={fromState?.from} dividerText="or sign up with email" />
       <form onSubmit={submit} noValidate className="space-y-4">
         {register.isError && (
           <Alert variant="error">

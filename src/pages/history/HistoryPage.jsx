@@ -174,7 +174,7 @@ export default function HistoryPage() {
             Closing balances = opening balances + this cycle’s shared expenses − payments confirmed in it. Nothing is ever reset to zero:
             an amount stays owed until the person who receives it confirms the payment.</p>
           <p className="mt-2 flex items-start gap-2"><HandCoins className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
-            To confirm money you received, use “Received?” on the Dashboard or the Balances page.</p>
+            To confirm money you received, use “Received?” on the Balances page.</p>
         </Card>
       </div>
     </>

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, CalendarDays, CloudOff, Plus, Receipt } from 'lucide-react'
-import MyBalancesSummary from '../../components/balances/MyBalancesSummary'
 import Button from '../../components/common/Button'
 import Card, { CardBody } from '../../components/common/Card'
 import EmptyState from '../../components/common/EmptyState'
@@ -79,11 +78,7 @@ export default function DashboardPage() {
             <CycleCard cycle={cycle} today={today} report={cycleReport} />
           </div>
 
-          <div className="animate-rise [animation-delay:120ms] lg:col-span-3">
-            <MyBalancesSummary flatId={activeFlatId} />
-          </div>
-
-          <div className="animate-rise [animation-delay:180ms] lg:col-span-2">
+          <div className="animate-rise [animation-delay:120ms] lg:col-span-2">
             <Section title="Recent expenses" description="The latest spending in your flat" to="/activity">
               {recent.data?.length ? (
                 <ul className="divide-y divide-slate-100 border-t border-slate-100">
@@ -95,7 +90,7 @@ export default function DashboardPage() {
               )}
             </Section>
           </div>
-          <div className="animate-rise [animation-delay:240ms]">
+          <div className="animate-rise [animation-delay:180ms]">
             <Section title="By category" description="Where this cycle’s money went" to="/reports" linkText="Reports">
               <CardBody className="pt-3"><CategoryBars categories={cycleReport.data?.categories ?? []} limit={5} /></CardBody>
             </Section>

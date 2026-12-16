@@ -74,7 +74,7 @@ export default function BalancesPage() {
             </dl>
           </Card>
 
-          <MyBalancesSummary flatId={activeFlatId} variant="balances" />
+          <MyBalancesSummary flatId={activeFlatId} />
 
           {others.length > 0 && (
             <Card className="overflow-hidden">

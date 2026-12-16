@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CheckCircle2, CloudOff, History, PartyPopper } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, CloudOff, History, PartyPopper } from 'lucide-react'
 import Alert from '../common/Alert'
 import Avatar from '../common/Avatar'
 import Button from '../common/Button'
@@ -100,19 +99,19 @@ function Group({ title, caption, icon: Icon, tone, total, pairs, people, emptyTe
 }
 
 /**
- * Who you need to pay and who needs to pay you, for the Dashboard and the Balances page. Everything comes from the
- * same pair balances (usePairBalances + partitionPairs + mineTotals), so the two pages can never disagree.
+ * Who you need to pay and who needs to pay you, on the Balances page. Everything comes from the same pair
+ * balances (usePairBalances + partitionPairs + mineTotals) as the Balances summary card, so they can never disagree.
  * Unpaid amounts are simply still there in a new cycle (the ledger never resets), and each row says what was
  * already outstanding when the cycle began. There are no payments in the app: the person who RECEIVED money
  * confirms it with "Received?".
  */
-export default function MyBalancesSummary({ flatId, variant = 'dashboard' }) {
+export default function MyBalancesSummary({ flatId }) {
   const { user } = useAuth()
   const today = todayISO()
   const cycle = cycleFor(today)
   const pairs = usePairBalances(flatId)
   const opening = usePairBalancesAt(flatId, openingDate(cycle))
-  const payments = useSettlementsInRange(variant === 'balances' ? flatId : null, cycle.start, cycle.end)
+  const payments = useSettlementsInRange(flatId, cycle.start, cycle.end)
   const people = usePeople(flatId).data ?? {}
   const [confirming, setConfirming] = useState(null)
   const [done, setDone] = useState(null)
@@ -123,7 +122,7 @@ export default function MyBalancesSummary({ flatId, variant = 'dashboard' }) {
   const extra = (pair, person, name) => {
     // carried: what was already owed, in this same direction, the day before this cycle began (opening balance)
     const carried = opening.data ? signedWith(opening.data, user.id, pair.other) * (pair.iOwe ? -1 : 1) : 0
-    const parts = variant === 'balances' && opening.data && payments.data
+    const parts = opening.data && payments.data
       ? explainPair({ pair, meId: user.id, opening: opening.data, payments: payments.data }) : null
     return (
       <>
@@ -151,7 +150,7 @@ export default function MyBalancesSummary({ flatId, variant = 'dashboard' }) {
             <Button size="sm" variant="secondary" className="shrink-0" onClick={() => { setDone(null); setConfirming({ pair, name }) }}>Received?</Button>
           </div>
         ) : null}
-        {variant === 'balances' && <Breakdown pair={pair} parts={parts} cycle={cycle} firstName={firstName(name)} />}
+        <Breakdown pair={pair} parts={parts} cycle={cycle} firstName={firstName(name)} />
       </>
     )
   }
@@ -160,14 +159,9 @@ export default function MyBalancesSummary({ flatId, variant = 'dashboard' }) {
     <Card className="overflow-hidden" aria-labelledby="my-balances-title">
       <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-4 sm:px-5">
         <div className="min-w-0">
-          <h2 id="my-balances-title" className="text-base font-semibold text-slate-900">{variant === 'dashboard' ? 'My outstanding balances' : 'Your balances'}</h2>
+          <h2 id="my-balances-title" className="text-base font-semibold text-slate-900">Your balances</h2>
           <p className="mt-0.5 text-sm text-slate-500">Includes anything still unpaid from earlier cycles. Pay outside the app (UPI, cash or bank).</p>
         </div>
-        {variant === 'dashboard' && (
-          <Link to="/balances" className="-mr-2 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-700 hover:bg-brand-50">
-            Details <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        )}
       </div>
       <div className="p-3 sm:p-4">
         {done && <Alert variant="success" className="mb-3">{done}</Alert>}

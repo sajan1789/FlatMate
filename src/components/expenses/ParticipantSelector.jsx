@@ -74,19 +74,29 @@ export default function ParticipantSelector({ members, meId, form, onChange, pre
           <div className={cn('flex flex-wrap gap-2 rounded-xl', error && 'ring-2 ring-red-300 ring-offset-2')}>
             {members.map((member) => {
               const isSelected = selected.has(member.userId)
+              const share = isSelected && preview.status === 'ok' ? preview.shares?.[member.userId] : undefined
               return (
                 <label key={member.userId} className="relative min-w-0 max-w-full cursor-pointer">
                   <input type="checkbox" checked={isSelected} onChange={() => onChange(toggleParticipant(form, member.userId, memberIds))} className="peer sr-only" />
                   <span className={cn(
-                    'flex h-11 min-w-0 items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-sm font-medium transition-colors',
+                    'flex h-12 min-w-0 items-center gap-2 rounded-2xl border py-1 pl-1.5 pr-3 transition-all',
                     'peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-1',
-                    isSelected ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 bg-white text-slate-500 active:bg-slate-100',
+                    isSelected ? 'border-brand-500 bg-brand-50 shadow-sm' : 'border-dashed border-slate-300 bg-white active:bg-slate-50',
                   )}>
-                    {isSelected
-                      ? <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="size-4" aria-hidden /></span>
-                      : <Avatar name={member.name} src={member.avatarUrl} size="sm" className="size-7 text-[11px] opacity-70" />}
-                    <span className="truncate" title={nameOf(member)}>{chipName(member)}</span>
-                    <span className="sr-only">{member.userId === meId ? '' : `, ${member.name}`}</span>
+                    <span className="relative shrink-0">
+                      <Avatar name={member.name} src={member.avatarUrl} size="sm" className={cn('transition-opacity', !isSelected && 'opacity-40 grayscale')} />
+                      <span className={cn(
+                        'absolute -bottom-1 -right-1.5 flex size-4 items-center justify-center rounded-full ring-2 ring-white transition-colors',
+                        isSelected ? 'bg-brand-600 text-white' : 'bg-slate-200 text-transparent',
+                      )}><Check className="size-2.5" strokeWidth={3.5} aria-hidden /></span>
+                    </span>
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <span className={cn('truncate text-sm font-medium', isSelected ? 'text-slate-900' : 'text-slate-500')} title={nameOf(member)}>{chipName(member)}</span>
+                      <span className="sr-only">{member.userId === meId ? '' : `, ${member.name}`}</span>
+                      <span className={cn('text-xs tabular-nums', isSelected ? 'font-semibold text-brand-700' : 'text-slate-400')} aria-hidden>
+                        {isSelected ? (share != null ? formatINR(share) : 'Included') : 'Not in'}
+                      </span>
+                    </span>
                   </span>
                 </label>
               )

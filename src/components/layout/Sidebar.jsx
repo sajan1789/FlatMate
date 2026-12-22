@@ -6,6 +6,7 @@ import Logo from '../common/Logo'
 import FlatSwitcher from '../flats/FlatSwitcher'
 import { useAuth } from '../../hooks/useAuth'
 import { useProfile } from '../../hooks/useProfile'
+import UnreadBadge from '../notifications/UnreadBadge'
 import { cn } from '../../utils/cn'
 import { NAV_GROUPS } from './navigation'
 
@@ -49,6 +50,7 @@ export default function Sidebar() {
                           <Icon className="size-4" aria-hidden />
                         </span>
                         {label}
+                        {to === '/activity' && <UnreadBadge className="ml-auto ring-0" />}
                       </>
                     )}
                   </NavLink>

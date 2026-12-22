@@ -4,7 +4,7 @@ const initials = (name = '') =>
   name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'
 
 export default function Avatar({ name, src, size = 'md', className }) {
-  const dimension = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg' }[size]
+  const dimension = { xs: 'size-6 text-[9px] tracking-tighter', sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg' }[size]
   // Only https images are ever loaded (the database enforces the same rule).
   return typeof src === 'string' && src.startsWith('https://') ? (
     <img src={src} alt="" className={cn('rounded-full object-cover', dimension, className)} />

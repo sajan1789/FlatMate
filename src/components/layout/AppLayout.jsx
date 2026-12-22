@@ -1,6 +1,7 @@
 import { Outlet, useMatches } from 'react-router-dom'
 import { useEffect } from 'react'
 import { cn } from '../../utils/cn'
+import ExpenseToasts from '../notifications/ExpenseToasts'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
 import StatusBanners from './StatusBanners'
@@ -28,6 +29,7 @@ export default function AppLayout() {
       </div>
       <div className={cn(focus && 'max-sm:hidden')}><BottomNav /></div>
       <StatusBanners aboveFormBar={focus} />
+      <ExpenseToasts />
     </div>
   )
 }

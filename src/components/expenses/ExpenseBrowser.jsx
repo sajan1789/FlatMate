@@ -14,6 +14,7 @@ import { useFlat } from '../../hooks/useFlat'
 import { usePeople } from '../../hooks/useFlats'
 import { friendlyApiError } from '../../utils/apiErrors'
 import { canChangeExpense, involvesFormerMember } from '../../utils/people'
+import ActivityExpenseCard from './ActivityExpenseCard'
 import ExpenseCard from './ExpenseCard'
 import ExpenseDetailModal from './ExpenseDetailModal'
 import ExpenseFilters from './ExpenseFilters'
@@ -32,6 +33,12 @@ export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, sh
   const location = useLocation()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [selectedId, setSelectedId] = useState(location.state?.open ?? null) // the dashboard can open an expense directly
+  // A notification's "View" can open another expense while this page is already showing.
+  const [openedFrom, setOpenedFrom] = useState(location.key)
+  if (openedFrom !== location.key) {
+    setOpenedFrom(location.key)
+    if (location.state?.open) setSelectedId(location.state.open)
+  }
   const [toDelete, setToDelete] = useState(null)
 
   // Typing shouldn't fire a request per keystroke.
@@ -79,7 +86,9 @@ export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, sh
           <ul className="divide-y divide-slate-100">
             {expenses.map((expense) => (
               <li key={expense.id}>
-                <ExpenseCard expense={expense} people={people} meId={user.id} showAddedBy={showAddedBy} onClick={() => setSelectedId(expense.id)} />
+                {showAddedBy
+                  ? <ActivityExpenseCard expense={expense} people={people} meId={user.id} onClick={() => setSelectedId(expense.id)} />
+                  : <ExpenseCard expense={expense} people={people} meId={user.id} onClick={() => setSelectedId(expense.id)} />}
               </li>
             ))}
           </ul>

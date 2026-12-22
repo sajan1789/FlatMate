@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import UnreadBadge from '../notifications/UnreadBadge'
 import { cn } from '../../utils/cn'
 import { NAV_ITEMS } from './navigation'
 
@@ -28,10 +29,11 @@ export default function BottomNav() {
               {({ isActive }) => (
                 <>
                   <span className={cn(
-                    'flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200',
+                    'relative flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200',
                     isActive ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30' : 'bg-transparent active:scale-90',
                   )}>
                     <Icon className="size-5" strokeWidth={isActive ? 2.25 : 2} aria-hidden />
+                    {to === '/activity' && <UnreadBadge className="absolute -top-1 right-0.5" />}
                   </span>
                   {short}
                 </>

@@ -69,6 +69,31 @@ Supabase can require a CAPTCHA token on sign-up, sign-in, password reset and res
 
 With the variable empty (local development, `npm run smoke`) the widget is hidden and no token is sent. While Supabase CAPTCHA is on, the smoke test and the e2e scripts that call the Auth API directly will be refused, so run them before enabling it, or against a separate project. The Content-Security-Policy in `vercel.json` and `public/_headers` already allows `challenges.cloudflare.com`.
 
+## Backups
+
+`bash scripts/backup-db.sh` makes a full backup (your data, accounts and receipt records) into `backups/` (git-ignored) and checks it. It only reads from the database. It asks for the connection string hidden and never stores it.
+
+**One-time install** (Ubuntu's own `postgresql-client` is version 16 and can't back up a newer Supabase server; this adds the official PostgreSQL packages):
+```
+sudo apt install -y postgresql-common
+sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+sudo apt install -y postgresql-client-17
+```
+**Connection string:** Supabase dashboard, **Connect** (top bar), **Session pooler**, copy it and put your database password in place of `[YOUR-PASSWORD]` (forgot it? Project Settings, Database, Reset database password; the app is not affected).
+
+**Restore** (only if something went wrong; ask for help first): `pg_restore --clean --if-exists --no-owner --dbname "<connection string>" backups/<file>.dump`.
+
+## Deploying a database change safely
+
+1. `npm test`, `npm run lint`, `npm run build` all pass.
+2. Back up: `bash scripts/backup-db.sh`, and keep a second copy of the file somewhere safe.
+3. In the SQL Editor, run `supabase/maintenance/verify_fingerprint.sql` (read-only) and save the result.
+4. Run the new migration in the SQL Editor (each one is a single transaction: all or nothing).
+5. Run `verify_fingerprint.sql` again: every line must match step 3. If anything differs, stop and restore the backup.
+6. Only then `git push` (Vercel deploys the app).
+
+Never run `scripts/smoke-test.mjs` or anything in `supabase/maintenance/` other than `verify_fingerprint.sql` against production without a deliberate decision: the smoke test creates test accounts and the clean-up script deletes data.
+
 ## New activity and in-app notifications
 
 - **Never miss an expense (migration 013).** The Activity tab shows a red count of expenses flatmates added since you last opened Flat Activity, including ones added while your app was closed. Opening Flat Activity labels each of them **New**, shows "N new expenses since your last visit", and marks exactly those expenses as read (by id), so nothing is skipped and nothing is counted twice. Your own expenses never count. Read state is kept per person in the database (`expense_reads`), so it is the same on every device. The count refreshes when the app opens or comes back to the foreground, and live through the existing Realtime channel.

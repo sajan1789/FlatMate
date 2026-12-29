@@ -21,7 +21,15 @@
 --
 -- Clients can't touch expense_reads directly (RLS on, no grants, no policies);
 -- they only use the two functions below, which check membership themselves.
+--
+-- Safety: additive only. It adds one column (with a default, so no existing
+-- row changes and no existing code breaks), one new table and two new
+-- functions. It never updates or deletes existing rows. It runs as one
+-- transaction (all or nothing) and is safe to run again.
+-- Check with supabase/maintenance/verify_fingerprint.sql before and after.
 -- =============================================================================
+
+begin;
 
 -- Baseline: existing members start "caught up" at the moment this runs; new
 -- members get the time they join (default). Rejoining resets joined_at, which
@@ -100,3 +108,5 @@ revoke all on function public.flat_unread_activity(uuid) from public, anon;
 revoke all on function public.mark_activity_read(uuid, uuid[]) from public, anon;
 grant execute on function public.flat_unread_activity(uuid) to authenticated;
 grant execute on function public.mark_activity_read(uuid, uuid[]) to authenticated;
+
+commit;

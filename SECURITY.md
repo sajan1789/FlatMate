@@ -45,7 +45,7 @@ First load is about 180 kB gzipped (React, Supabase, TanStack Query, app shell);
 - [ ] Production env has only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - [ ] Security headers are served (check with `curl -I https://your-domain/`).
 - [ ] Test data removed (`supabase/maintenance/cleanup_test_data.sql`) and the Storage receipts folders of test flats deleted.
-- [ ] Point-in-time recovery / backups enabled in Supabase.
+- [ ] Backups: the Free plan has no downloadable backups; take one with `scripts/backup-db.sh` before every database change (README → Backups).
 
 ## Service worker (installable app)
 

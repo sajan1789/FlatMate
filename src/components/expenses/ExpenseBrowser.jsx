@@ -27,7 +27,7 @@ import { todayISO } from '../../utils/expenseForm'
  * scope 'mine'  -> only expenses the viewer shares (My Expenses)
  * scope 'all'   -> every expense in the flat (Flat Activity)
  */
-export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, showAddedBy = false }) {
+export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, showAddedBy = false, newIds = null }) {
   const { user } = useAuth()
   const { activeFlatId, isAdmin } = useFlat()
   const location = useLocation()
@@ -87,7 +87,7 @@ export default function ExpenseBrowser({ scope, emptyTitle, emptyDescription, sh
             {expenses.map((expense) => (
               <li key={expense.id}>
                 {showAddedBy
-                  ? <ActivityExpenseCard expense={expense} people={people} meId={user.id} onClick={() => setSelectedId(expense.id)} />
+                  ? <ActivityExpenseCard expense={expense} people={people} meId={user.id} isNew={Boolean(newIds?.has(expense.id))} onClick={() => setSelectedId(expense.id)} />
                   : <ExpenseCard expense={expense} people={people} meId={user.id} onClick={() => setSelectedId(expense.id)} />}
               </li>
             ))}

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Radio } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
@@ -23,13 +22,10 @@ function FlatStatus({ flatId }) {
   const { user } = useAuth()
   const meId = user?.id
   const queryClient = useQueryClient()
-  const { pathname } = useLocation()
-  const path = useRef(pathname)
-  useEffect(() => { path.current = pathname }, [pathname])
   // A flatmate added an expense: pop up a notification, then read the expense (with its shares) through the
   // normal secured query to show "your share". Reuses the query cache, so the Activity list doesn't refetch it.
   const onExpenseInsert = useCallback((row) => {
-    const toast = notifyNewExpense({ row, meId, onActivityPage: path.current.startsWith('/activity') })
+    const toast = notifyNewExpense({ row, meId })
     if (!toast) return
     queryClient.fetchQuery({ queryKey: expenseKeys.one(toast.expenseId), queryFn: () => expenseService.getExpense(toast.expenseId), staleTime: 0 })
       .then((expense) => setToastShare(toast.expenseId, expense && participates(expense, meId) ? shareOf(expense, meId) : null))

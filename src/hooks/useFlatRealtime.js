@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 
 const TABLES = ['expenses', 'settlements', 'flat_members']
-const KEYS = (flatId) => [['expenses'], ['expense'], ['dashboard'], ['report'], ['balances', flatId], ['pairs', flatId], ['settlements', flatId], ['members', flatId], ['flats']]
+const KEYS = (flatId) => [['expenses'], ['expense'], ['dashboard'], ['report'], ['balances', flatId], ['pairs', flatId], ['settlements', flatId], ['members', flatId], ['flats'], ['activity-unread', flatId]]
 
 /**
  * Keeps the open flat live: when anyone changes an expense, payment or membership,

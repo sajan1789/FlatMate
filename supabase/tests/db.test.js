@@ -1136,6 +1136,102 @@ describe('monthly cycles, carry-forward and closed-cycle lock (012)', () => {
   })
 })
 
+describe('new activity while away (013)', () => {
+  let next = 700
+  const person = async (name) => {
+    const id = uid(++next)
+    await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [id, `${name.toLowerCase()}${next}@example.com`, JSON.stringify({ full_name: name })])
+    return id
+  }
+  const add = async (flat, by, title, ids) => scalar(await rpc(by, 'create_expense', {
+    p_flat_id: flat, p_title: title, p_amount_paise: 30000, p_category: 'groceries', p_paid_by: by, p_split_type: 'equal',
+    p_participants: parts(...ids), p_expense_date: '2026-03-01', p_idempotency_key: key(),
+  }))
+  const unread = async (who, flat) => (await rpc(who, 'flat_unread_activity', { p_flat: flat })).map((r) => r.expense_id)
+  const markRead = async (who, flat, ids) => scalar(await rpc(who, 'mark_activity_read', { p_flat: flat, p_expense_ids: ids }))
+  // Pretend the member joined a moment ago (the baseline is "now" at join; tests run within the same instant).
+  const joinedBefore = (flat, who) => db.query("update public.flat_members set activity_since = now() - interval '1 hour', joined_at = now() - interval '1 hour' where flat_id = $1 and user_id = $2", [flat, who])
+
+  it('Rahul adds 5 while Aman is away: Aman sees all 5, newest first; Rahul sees none of his own', async () => {
+    const [rahul, aman] = [await person('Rahul'), await person('Aman')]
+    const { flat } = await newFlat(rahul, [aman])
+    await joinedBefore(flat, aman); await joinedBefore(flat, rahul)
+    const ids = []
+    for (let i = 1; i <= 5; i++) ids.push(await add(flat, rahul, `R${i}`, [rahul, aman]))
+    const list = await unread(aman, flat)
+    expect(list).toHaveLength(5)
+    expect(new Set(list)).toEqual(new Set(ids))
+    expect(await unread(rahul, flat)).toEqual([]) // the creator is never notified
+  })
+
+  it('viewing marks exactly what was shown; something added meanwhile stays unread; no duplicates', async () => {
+    const [rahul, aman] = [await person('Rahul'), await person('Aman')]
+    const { flat } = await newFlat(rahul, [aman])
+    await joinedBefore(flat, aman)
+    const e1 = await add(flat, rahul, 'one', [rahul, aman])
+    const e2 = await add(flat, rahul, 'two', [rahul])
+    const shown = await unread(aman, flat)
+    const e3 = await add(flat, rahul, 'three', [rahul, aman]) // saved while Aman's page was loading
+    expect(await markRead(aman, flat, shown)).toBe(2)
+    expect(await unread(aman, flat)).toEqual([e3])
+    expect(await markRead(aman, flat, shown)).toBe(0) // marking again changes nothing
+    expect(await markRead(aman, flat, [e3])).toBe(1)
+    expect(await unread(aman, flat)).toEqual([])
+    expect(shown.sort()).toEqual([e1, e2].sort()) // includes expenses Aman isn't part of: it's flat activity
+  })
+
+  it('read state is per person: one flatmate reading does not clear it for another', async () => {
+    const [rahul, aman, neha] = [await person('Rahul'), await person('Aman'), await person('Neha')]
+    const { flat } = await newFlat(rahul, [aman, neha])
+    await joinedBefore(flat, aman); await joinedBefore(flat, neha)
+    const e1 = await add(flat, rahul, 'one', [rahul, aman, neha])
+    await markRead(aman, flat, [e1])
+    expect(await unread(aman, flat)).toEqual([])
+    expect(await unread(neha, flat)).toEqual([e1])
+  })
+
+  it('deleted expenses stop being "new"; expenses from before joining never are', async () => {
+    const [rahul, aman, late] = [await person('Rahul'), await person('Aman'), await person('Late')]
+    const { flat, code } = await newFlat(rahul, [aman])
+    await joinedBefore(flat, aman)
+    const old = await add(flat, rahul, 'before late joined', [rahul, aman])
+    await rpc(late, 'join_flat_by_code', { p_code: code })
+    expect(await unread(late, flat)).toEqual([]) // history before joining is not "new"
+    const gone = await add(flat, rahul, 'to delete', [rahul, aman])
+    await rpc(rahul, 'delete_expense', { p_expense_id: gone })
+    expect(await unread(aman, flat)).toEqual([old])
+  })
+
+  it('outsiders and former members get nothing and cannot mark anything', async () => {
+    const [rahul, aman, outsider] = [await person('Rahul'), await person('Aman'), await person('Out')]
+    const { flat } = await newFlat(rahul, [aman])
+    await joinedBefore(flat, aman)
+    const e1 = await add(flat, rahul, 'one', [rahul]) // Aman owes nothing, so he is free to leave below
+    await expect(unread(outsider, flat)).rejects.toThrow(/not a member/)
+    await expect(markRead(outsider, flat, [e1])).rejects.toThrow(/not a member/)
+    await rpc(aman, 'leave_flat', { p_flat: flat })
+    await expect(unread(aman, flat)).rejects.toThrow(/not a member/)
+  })
+
+  it('ids from another flat are ignored, and the read list cannot be read or written directly', async () => {
+    const [rahul, aman] = [await person('Rahul'), await person('Aman')]
+    const { flat } = await newFlat(rahul, [aman])
+    const { flat: other } = await newFlat(rahul)
+    const foreign = await add(other, rahul, 'elsewhere', [rahul])
+    expect(await markRead(aman, flat, [foreign])).toBe(0)
+    await expect(query(aman, 'select * from public.expense_reads')).rejects.toThrow(/permission denied/)
+    await expect(query(aman, 'insert into public.expense_reads (expense_id, user_id) values ($1, $2)', [foreign, aman])).rejects.toThrow(/permission denied/)
+  })
+
+  it('rejects absurd batches', async () => {
+    const [rahul] = [await person('Rahul')]
+    const { flat } = await newFlat(rahul)
+    const many = Array.from({ length: 501 }, (_, i) => uid(90000 + i))
+    await expect(markRead(rahul, flat, many)).rejects.toThrow(/Too many/)
+    expect(await markRead(rahul, flat, [])).toBe(0)
+  })
+})
+
 describe('security audit (catalog checks)', () => {
   it('profile photo links must be https', async () => {
     for (const bad of ['javascript:alert(1)', 'http://x.example/a.png', 'data:image/png;base64,AAAA', 'https://x.example/a b.png']) {
@@ -1183,8 +1279,8 @@ describe('security audit (catalog checks)', () => {
     const rows = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') order by 1")).rows
     expect(rows.map((r) => r.proname)).toEqual([
       'compute_shares', 'create_expense', 'create_flat', 'create_invitation', 'delete_expense', 'delete_my_account', 'flat_dashboard',
-      'flat_member_balances', 'flat_pair_balances', 'flat_pair_balances_at', 'flat_report', 'is_flat_admin', 'is_flat_member', 'join_flat_by_code', 'leave_flat',
-      'preview_invitation', 'receipt_flat_id', 'record_settlement', 'remove_member', 'rename_flat', 'reverse_settlement',
+      'flat_member_balances', 'flat_pair_balances', 'flat_pair_balances_at', 'flat_report', 'flat_unread_activity', 'is_flat_admin', 'is_flat_member', 'join_flat_by_code', 'leave_flat',
+      'mark_activity_read', 'preview_invitation', 'receipt_flat_id', 'record_settlement', 'remove_member', 'rename_flat', 'reverse_settlement',
       'revoke_invitation', 'set_member_role', 'shares_flat_with', 'update_expense',
     ])
   })

@@ -22,6 +22,7 @@ Open **SQL Editor → New query**, paste each file's contents and click **Run**.
 | 10 | `migrations/010_delete_account.sql` | `delete_my_account()` — anonymises the person, keeps all financial history |
 | 11 | `migrations/011_function_lockdown.sql` | Security fix from the Phase 7 review: re-locks every function, grants back only the reviewed API; https-only profile photos |
 | 12 | `migrations/012_monthly_cycles.sql` | Monthly cycles (8th → 7th): `flat_pair_balances_at()` (balances as of a date, same calculation), closed cycles locked after a grace period to the 10th, and only the receiver can confirm (or undo) a payment. Changes no data |
+| 13 | `migrations/013_activity_reads.sql` | "New activity" that survives being away: `flat_unread_activity()` and `mark_activity_read()`, plus a private `expense_reads` table and `flat_members.activity_since`. Nothing is written when an expense is created. Changes no existing data (existing members start caught up) |
 
 **Adding a migration later?** Every new function must finish with `revoke execute on function ... from public, anon;` and, if
 the browser should call it, `grant execute on function ... to authenticated;`. Postgres makes new functions callable by everyone

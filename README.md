@@ -69,9 +69,12 @@ Supabase can require a CAPTCHA token on sign-up, sign-in, password reset and res
 
 With the variable empty (local development, `npm run smoke`) the widget is hidden and no token is sent. While Supabase CAPTCHA is on, the smoke test and the e2e scripts that call the Auth API directly will be refused, so run them before enabling it, or against a separate project. The Content-Security-Policy in `vercel.json` and `public/_headers` already allows `challenges.cloudflare.com`.
 
-## In-app notifications
+## New activity and in-app notifications
 
-When a flatmate adds an expense while you have FlatMate open, a small popup shows who added it, the title, the amount and your share; the Activity tab shows a red count of new expenses until you open Flat Activity. It reuses the flat's existing Realtime channel (`useFlatRealtime`), so there is no extra service, cost or browser permission. Only new expenses added by someone else notify (not your own, not edits or deletes), each expense once. Your share is read through the normal secured query, so Row Level Security still decides what you see. Notifications appear only while the app is open; nothing is sent to a closed app. Unread counts are kept per user and flat in this browser's localStorage. Code: `src/notifications/`, `src/components/notifications/`.
+- **Never miss an expense (migration 013).** The Activity tab shows a red count of expenses flatmates added since you last opened Flat Activity, including ones added while your app was closed. Opening Flat Activity labels each of them **New**, shows "N new expenses since your last visit", and marks exactly those expenses as read (by id), so nothing is skipped and nothing is counted twice. Your own expenses never count. Read state is kept per person in the database (`expense_reads`), so it is the same on every device. The count refreshes when the app opens or comes back to the foreground, and live through the existing Realtime channel.
+- **Popups while the app is open.** When a flatmate adds an expense while you have FlatMate open, a small popup shows who added it, the title, the amount and your share. Popups only appear while the app is open; nothing is pushed to a closed app.
+- Both reuse what exists (Realtime, the expense list, Row Level Security). No extra service, cost or browser permission. If migration 013 isn't applied yet, the count and "New" labels simply stay off.
+- Code: `supabase/migrations/013_activity_reads.sql`, `src/services/activityService.js`, `src/hooks/useActivity.js`, `src/notifications/`, `src/components/notifications/`.
 
 ## Install on a phone (PWA) and offline behaviour
 

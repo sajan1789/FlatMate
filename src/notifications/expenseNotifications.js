@@ -1,39 +1,24 @@
 /**
- * In-app notifications for new expenses (no push, no extra service): a few popups plus an unread count
- * per flat for the Activity tab. Fed by the flat's existing Realtime channel (useFlatRealtime), so nothing
- * here talks to the database. Display only.
+ * In-app popups for new expenses while the app is open (no push, no extra service), fed by the flat's
+ * existing Realtime channel (useFlatRealtime). Display only. The unread count on the Activity tab is NOT
+ * kept here: it comes from the database (migration 013), so expenses added while you were away count too.
  *
  * Rules:
  *  - only INSERTs that someone else created (never your own adds, from this or another device);
- *  - each expense notifies once (Realtime can redeliver after a reconnect);
- *  - deleted rows are ignored;
- *  - while you are looking at Flat Activity the popup still shows, but nothing is counted as unread.
- * Unread counts are kept per user and flat in localStorage, so they survive a reload on this device.
+ *  - each expense pops up once (Realtime can redeliver after a reconnect);
+ *  - deleted rows are ignored.
  */
 
-const STORAGE_KEY = 'flatmate.unread'
 const MAX_TOASTS = 3
 
 const listeners = new Set()
-let state = { toasts: [], unread: readUnread() }
+let state = { toasts: [] }
 const notified = new Set()
-
-function readUnread(storage = globalThis.localStorage) {
-  try {
-    const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? '{}')
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
-  } catch { return {} }
-}
-function writeUnread(unread, storage = globalThis.localStorage) {
-  try { storage?.setItem(STORAGE_KEY, JSON.stringify(unread)) } catch { /* storage full or blocked: counts stay in memory */ }
-}
 
 function setState(next) {
   state = next
   listeners.forEach((listener) => listener())
 }
-
-export const unreadKey = (userId, flatId) => `${userId}:${flatId}`
 
 export function subscribe(listener) {
   listeners.add(listener)
@@ -45,7 +30,7 @@ export const getSnapshot = () => state
  * Called for every expense INSERT the flat's Realtime channel delivers (`row` = the raw database row).
  * Returns the toast it created, or null when this event should not notify.
  */
-export function notifyNewExpense({ row, meId, onActivityPage = false }) {
+export function notifyNewExpense({ row, meId }) {
   if (!row?.id || !row.flat_id || !meId) return null
   if (row.created_by === meId || row.deleted_at) return null
   if (notified.has(row.id)) return null
@@ -60,10 +45,7 @@ export function notifyNewExpense({ row, meId, onActivityPage = false }) {
     createdBy: row.created_by,
     myShare: undefined, // undefined = loading, null = not involved, number = your share in paise, 'unknown' = couldn't read it
   }
-  const key = unreadKey(meId, row.flat_id)
-  const unread = onActivityPage ? state.unread : { ...state.unread, [key]: (state.unread[key] ?? 0) + 1 }
-  if (unread !== state.unread) writeUnread(unread)
-  setState({ toasts: [toast, ...state.toasts].slice(0, MAX_TOASTS), unread })
+  setState({ toasts: [toast, ...state.toasts].slice(0, MAX_TOASTS) })
   return toast
 }
 
@@ -78,18 +60,9 @@ export function dismissToast(id) {
   setState({ ...state, toasts: state.toasts.filter((t) => t.id !== id) })
 }
 
-export function clearUnread(userId, flatId) {
-  const key = unreadKey(userId, flatId)
-  if (!state.unread[key]) return
-  const unread = { ...state.unread }
-  delete unread[key]
-  writeUnread(unread)
-  setState({ ...state, unread })
-}
-
 /** Tests only: start from a clean slate. */
 export function resetForTests() {
   notified.clear()
-  state = { toasts: [], unread: {} }
+  state = { toasts: [] }
   listeners.forEach((listener) => listener())
 }

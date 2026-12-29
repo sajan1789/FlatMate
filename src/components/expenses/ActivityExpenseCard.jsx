@@ -25,7 +25,7 @@ function Face({ people, userId, meId, size = 'xs', className }) {
  * different people: who ADDED it (big avatar), who PAID (chip), and who SHARES it (small avatars).
  * The total and, separately, your own share. Display only: every figure comes from the expense as loaded.
  */
-export default function ActivityExpenseCard({ expense, people, meId, onClick }) {
+export default function ActivityExpenseCard({ expense, people, meId, isNew = false, onClick }) {
   const { icon: Icon, label, tone } = categoryMeta(expense.category)
   const involved = participates(expense, meId)
   // You first, then the others in a stable order.
@@ -35,8 +35,12 @@ export default function ActivityExpenseCard({ expense, people, meId, onClick }) 
   const payer = personName(people, expense.paidBy, meId)
 
   return (
-    <button type="button" onClick={onClick} data-testid="activity-card"
-      className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 sm:px-5">
+    <button type="button" onClick={onClick} data-testid="activity-card" data-new={isNew || undefined}
+      className={cn(
+        'relative flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 sm:px-5',
+        isNew && 'bg-brand-50/60',
+      )}>
+      {isNew && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-500" />}
       {/* who added it, with the category as a small badge */}
       <span className="relative mt-0.5 shrink-0" data-testid="creator">
         <Face people={people} userId={expense.createdBy} meId={meId} size="md" />
@@ -47,7 +51,10 @@ export default function ActivityExpenseCard({ expense, people, meId, onClick }) 
 
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-semibold text-slate-900">{expense.title}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-semibold text-slate-900">{expense.title}</span>
+            {isNew && <span className="shrink-0 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-white" data-testid="new-pill">New</span>}
+          </span>
           <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatINR(expense.amountPaise)}</span>
         </span>
         {/* who added it | your share, always under the total */}
